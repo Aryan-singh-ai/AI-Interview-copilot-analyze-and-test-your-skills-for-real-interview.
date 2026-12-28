@@ -19,13 +19,16 @@ function serviceError(error: unknown, service: string): ApiError {
 // Instructions go in `system`. Anything written by a user goes in `data`.
 export type Prompt = { system: string; data: string };
 
-async function completeJson({ system, data }: Prompt): Promise<unknown> {
+type Options = { model?: string; temperature?: number };
+
+async function completeJson({ system, data }: Prompt, { model, temperature }: Options): Promise<unknown> {
   const { apiKey, baseURL, llmModel, maxRetries } = getAiConfig();
   let content: string;
   try {
     const client = new OpenAI({ apiKey, baseURL, maxRetries, timeout: 60_000, defaultHeaders });
     const completion = await client.chat.completions.create({
-      model: llmModel,
+      model: model ?? llmModel,
+      temperature,
       messages: [
         { role: "system", content: system },
         { role: "user", content: data },
@@ -44,10 +47,10 @@ async function completeJson({ system, data }: Prompt): Promise<unknown> {
 }
 
 // Returns a validated answer, asking once more if the first reply is malformed.
-export async function completeAs<T extends z.ZodType>(prompt: Prompt, schema: T): Promise<z.infer<T>> {
+export async function completeAs<T extends z.ZodType>(prompt: Prompt, schema: T, options: Options = {}): Promise<z.infer<T>> {
   let cause: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = schema.safeParse(await completeJson(prompt));
+    const result = schema.safeParse(await completeJson(prompt, options));
     if (result.success) return result.data;
     cause = result.error;
   }

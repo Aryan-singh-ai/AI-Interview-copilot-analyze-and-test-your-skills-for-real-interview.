@@ -15,8 +15,23 @@ export function wordVector(text: string): number[] {
   return vector.map((v) => v / length);
 }
 
+// A crude judge: a sentence is supported if the sources contain it word for word.
+function judgeFor(system: string, data: string) {
+  const inside = (tag: string) => new RegExp(`<${tag}>\\n([\\s\\S]*)\\n</${tag}>`).exec(data)?.[1] ?? "";
+  if (system.includes('"claims"')) {
+    const claims = inside("response").split(/(?<=[.?!])\s+/).map((claim) => {
+      const supported = (inside("candidate_sources") + inside("job_description")).includes(claim);
+      return { claim, kind: "other", supported, quote: supported ? claim : "" };
+    });
+    return { claims };
+  }
+  if (system.includes('"relevance"')) return { relevance: 4, reason: "stub" };
+}
+
 function answerFor(system: string, data: string, invalid: boolean) {
   if (invalid) return {};
+  const verdict = judgeFor(system, data);
+  if (verdict) return verdict;
   if (system.includes('"topRoles"')) {
     return { topRoles: ["Backend Developer"], experienceYears: "3", experienceLevel: "Mid-Level", profileSummary: "Backend developer." };
   }
@@ -81,6 +96,7 @@ export async function startStubLLM() {
         seen.add(id);
         return true;
       };
+      if (body.model === "broken/model") return reply(400, { error: { message: "no such model" } });
       if (once("FAIL_ONCE")) return reply(400, { error: { message: "bad" } });
       const content = answerFor(body.messages[0].content, body.messages[1].content, once("INVALID_ONCE"));
       reply(200, {

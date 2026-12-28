@@ -24,7 +24,7 @@ import {
 import type { InterviewState, InterviewUpdate, PassageRef, Turn } from "./state";
 
 // Reads the passages back from ChromaDB. A document deleted since then is left out.
-async function contextText({ userId, context }: InterviewState): Promise<string | null> {
+export async function contextText({ userId, context }: InterviewState): Promise<string | null> {
   if (context.length === 0) return null;
   const texts = await getChunkTexts(userId, context.map((passage) => passage.id));
   const chunks = context.flatMap((passage) => (texts.has(passage.id) ? [{ ...passage, text: texts.get(passage.id)! }] : []));

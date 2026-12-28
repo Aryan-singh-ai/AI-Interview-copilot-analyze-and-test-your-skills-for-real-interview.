@@ -11,7 +11,8 @@
     "chroma": "node scripts/chroma.mjs",
     "db:migrate": "prisma migrate deploy",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "evaluate": "vitest run --config evaluation/vitest.config.mts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.0",

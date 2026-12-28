@@ -14,6 +14,8 @@ Requires Node.js 22.12 or newer.
 
 Run the tests with `npm test`. They need no API key and start their own temporary ChromaDB. See [docs/PHASE_2_RAG.md](docs/PHASE_2_RAG.md) for how document search works and [docs/PHASE_3_LANGGRAPH.md](docs/PHASE_3_LANGGRAPH.md) for the interview workflow and [docs/PHASE_4_MEMORY.md](docs/PHASE_4_MEMORY.md) for saved progress.
 
+Measure the quality of the AI output with `npm run evaluate`. This calls the real AI service, so it needs your API key and costs money. See [docs/PHASE_5_EVALUATION.md](docs/PHASE_5_EVALUATION.md).
+
 Then run the development server:
 
 ```bash

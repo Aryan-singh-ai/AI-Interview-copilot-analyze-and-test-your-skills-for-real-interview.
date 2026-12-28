@@ -49,3 +49,5 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+# Evaluation runs against a local stand-in are not results
+/evaluation/reports/*-stand-in.*
