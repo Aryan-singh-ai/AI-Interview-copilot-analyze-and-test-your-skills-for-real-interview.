@@ -26,6 +26,7 @@ export default async function setup() {
     OPENAI_BASE_URL: stub.url,
     CHROMA_URL: chromaUrl,
     CHROMA_DATA_PATH: path.join(dir, "chroma"),
+    CHECKPOINT_DB_PATH: path.join(dir, "checkpoints.db"),
     // Pinned so that a developer's own .env cannot change test results.
     OTP_DEV_LOG: "false",
     LLM_MODEL: "test/chat",

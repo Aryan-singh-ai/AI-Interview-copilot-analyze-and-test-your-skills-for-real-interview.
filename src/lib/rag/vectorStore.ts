@@ -106,6 +106,14 @@ export function countDocumentVectors(userId: string, documentId: string): Promis
   });
 }
 
+// The text of these chunks by id. Chunks that were deleted are simply absent.
+export function getChunkTexts(userId: string, ids: string[]): Promise<Map<string, string>> {
+  return guard(async () => {
+    const result = await (await collection()).get({ ids, where: ownedBy(userId), include: ["documents"] });
+    return new Map(result.ids.map((id, i) => [id, result.documents[i] ?? ""]));
+  });
+}
+
 // The document's indexed text, in its original order.
 export function getDocumentText(userId: string, documentId: string): Promise<string> {
   return guard(async () => {

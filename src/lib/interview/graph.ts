@@ -1,4 +1,5 @@
-import { END, interrupt, MemorySaver, START, StateGraph } from "@langchain/langgraph";
+import { END, interrupt, START, StateGraph } from "@langchain/langgraph";
+import { getCheckpointer } from "./checkpointer";
 import {
   analyzeJob,
   analyzeResume,
@@ -49,14 +50,4 @@ const workflow = new StateGraph(InterviewAnnotation)
   .addConditionalEdges("awaitNext", routeNext, [...NEXT_STEPS])
   .addEdge("generateFeedback", END);
 
-// Phase 4 replaces MemorySaver with a database, so interviews survive a restart.
-// Attached to globalThis so that every route bundle shares one store.
-const globalForGraph = globalThis as unknown as { interviewMemory?: MemorySaver };
-
-export function getInterviewGraph() {
-  return workflow.compile({ checkpointer: (globalForGraph.interviewMemory ??= new MemorySaver()) });
-}
-
-export function resetInterviewMemory() {
-  globalForGraph.interviewMemory = undefined;
-}
+export const getInterviewGraph = () => workflow.compile({ checkpointer: getCheckpointer() });

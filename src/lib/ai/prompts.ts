@@ -68,6 +68,8 @@ export const generateInterviewPrompt = (input: {
   focusTopic: string | null;
   context: string | null;
   previousQuestions: string[];
+  strongTopics: string[];
+  weakTopics: string[];
 }): Prompt => ({
   system: `
 You are an expert interviewer at a top-tier company.
@@ -82,7 +84,8 @@ Instructions:
 3. Vary question types: sometimes technical deep-dives, sometimes behavioral (STAR method), sometimes system design.
 4. If <focus_topic> is present, the question must be about it.
 5. Do not repeat or rephrase anything in <previous_questions>.
-6. Provide 3-4 "hints" — key concepts/topics the candidate should ideally mention.
+6. If <earlier_interviews> is present and there is no <focus_topic>, prefer a topic that needs work when it suits the role, and avoid the strong ones.
+7. Provide 3-4 "hints" — key concepts/topics the candidate should ideally mention.
 ${CONTEXT_RULE}
 ${DATA_RULE}
 
@@ -99,6 +102,10 @@ Output ONLY valid JSON:
     difficulty: input.difficulty,
     focus_topic: input.focusTopic,
     context: input.context,
+    earlier_interviews: [
+      input.weakTopics.length > 0 ? `Needs work: ${input.weakTopics.join(", ")}` : "",
+      input.strongTopics.length > 0 ? `Strong: ${input.strongTopics.join(", ")}` : "",
+    ].filter(Boolean).join("\n"),
     previous_questions: input.previousQuestions.map((question) => `- ${question}`).join("\n") || "None",
   }),
 });

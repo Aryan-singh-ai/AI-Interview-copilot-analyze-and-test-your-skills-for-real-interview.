@@ -50,6 +50,12 @@ describe("next step", () => {
   });
 });
 
+describe("finishing early", () => {
+  test("goes to the report even when a follow-up is due", () => {
+    expect(routeNext(state({ finished: true, turns: [turn({ evaluation: vague })] }))).toBe("generateFeedback");
+  });
+});
+
 describe("topic choice", () => {
   test("alternates job requirements and resume topics, without repeats", () => {
     const seen: (string | null)[] = [];
@@ -60,5 +66,17 @@ describe("topic choice", () => {
       if (topic) current = { ...current, turns: [...current.turns, turn({ topic })] };
     }
     expect(seen).toEqual(["kubernetes", "Billing service", "Terraform", "Redis", null]);
+  });
+
+  test("puts topics that need work first and proven ones last", () => {
+    const memory = { strongTopics: ["Kubernetes"], weakTopics: ["redis"], previousQuestions: [] };
+    const seen: (string | null)[] = [];
+    let current = state({ resumeAnalysis, jobAnalysis, memory });
+    for (let i = 0; i < 4; i++) {
+      const topic = nextTopic(current);
+      seen.push(topic);
+      current = { ...current, turns: [...current.turns, turn({ topic: topic! })] };
+    }
+    expect(seen).toEqual(["Redis", "Billing service", "Terraform", "kubernetes"]);
   });
 });

@@ -60,8 +60,7 @@ Both return 409 when the request does not fit the current step.
 
 ## Known limits
 
-- **A restart ends interviews in progress.** Checkpoints are in memory until Phase 4. Saved answers
-  and reports are kept. An interview with saved answers then returns 409 with an explanation.
+- Saved progress was added in [Phase 4](PHASE_4_MEMORY.md).
 - **Job descriptions have no input on the page yet.** The API accepts them; the form is Phase 6.
 - The double-click lock works within one server process, which matches the local setup.
 - Not tested with a real LLM: question quality, and how often it asks for a follow-up.

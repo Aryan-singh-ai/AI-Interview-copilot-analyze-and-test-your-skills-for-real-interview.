@@ -21,6 +21,16 @@ type Report = {
   questionsAnswered: number;
 };
 
+type Question = { question: string; hints: string[]; isFollowUp: boolean; questionNumber: number };
+
+type Snapshot = {
+  phase: "NEEDS_QUESTION" | "AWAITING_ANSWER" | "EVALUATION_FAILED" | "AWAITING_NEXT" | "COMPLETED";
+  turns: { question: string; isFollowUp: boolean; answer: string | null; evaluation: Evaluation | null }[];
+  question: Question | null;
+  pendingAnswer: string | null;
+  report: Report | null;
+};
+
 type Message = {
   role: "ai" | "user";
   text: string;
@@ -97,8 +107,9 @@ function InterviewRoom() {
     window.speechSynthesis.speak(utterance);
   };
 
-  const post = async (path: string, body: object) => {
-    const res = await fetch(path, {
+  // Sends a POST with a body, or a GET without one.
+  const request = async (path: string, body?: object) => {
+    const res = await fetch(path, body && {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -107,6 +118,20 @@ function InterviewRoom() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
     return data;
+  };
+
+  const showQuestion = (q: Question) => {
+    setCurrentQuestion(q.question);
+    setHints(q.hints);
+    setIsFollowUp(q.isFollowUp);
+    setQuestionCount(q.questionNumber);
+  };
+
+  const showReport = (finalReport: Report) => {
+    setReport(finalReport);
+    setCurrentQuestion("");
+    setHints([]);
+    setEvaluation(null);
   };
 
   // Fetch the next question, or the final report. `skip` moves past an unanswered question.
@@ -118,20 +143,15 @@ function InterviewRoom() {
     resetTranscript();
 
     try {
-      const data = await post("/api/interview/generate", { interviewId: id, skip });
+      const data = await request("/api/interview/generate", { interviewId: id, skip });
       if (data.state === "COMPLETED") {
-        setReport(data.report);
-        setCurrentQuestion("");
-        setHints([]);
+        showReport(data.report);
         speak(`The interview is complete. ${data.report.summary}`);
         return;
       }
 
       const q: string = data.question;
-      setCurrentQuestion(q);
-      setHints(data.hints);
-      setIsFollowUp(data.isFollowUp);
-      setQuestionCount(data.questionNumber);
+      showQuestion(data);
       setMessages((prev) => [...prev, { role: "ai", text: q }]);
 
       // Speak the question out loud
@@ -150,24 +170,86 @@ function InterviewRoom() {
   const startInterview = async () => {
     setFailure(null);
     try {
-      const data = await post("/api/interview/start", {
+      const data = await request("/api/interview/start", {
         role: ROLE,
         difficulty: DIFFICULTY,
         experience: EXPERIENCE,
         resumeId: RESUME_ID,
       });
       setInterviewId(data.interviewId);
+
+      // Keep the interview in the address, so a refresh resumes it.
+      const params = new URLSearchParams(window.location.search);
+      params.set("interview", data.interviewId);
+      window.history.replaceState(null, "", `?${params}`);
       await fetchQuestion(data.interviewId, false);
     } catch (e) {
       setFailure({ message: (e as Error).message, retry: startInterview });
     }
   };
 
-  // Start the interview once. React runs effects twice in development.
+  // Show a saved interview again and carry on from where it stopped.
+  const resumeInterview = async (id: string) => {
+    setFailure(null);
+    setIsLoadingQuestion(true);
+    let saved: Snapshot;
+    try {
+      saved = await request(`/api/interview/${encodeURIComponent(id)}`);
+    } catch (e) {
+      setFailure({ message: (e as Error).message, retry: () => resumeInterview(id) });
+      return;
+    } finally {
+      setIsLoadingQuestion(false);
+    }
+
+    setInterviewId(id);
+    const history: Message[] = saved.turns.flatMap((turn) => [
+      { role: "ai" as const, text: turn.question },
+      ...(turn.answer ? [{ role: "user" as const, text: turn.answer }] : []),
+    ]);
+    if (saved.question) history.push({ role: "ai", text: saved.question.question });
+    if (saved.pendingAnswer) history.push({ role: "user", text: saved.pendingAnswer });
+    setMessages(history);
+
+    if (saved.report) return showReport(saved.report);
+    if (saved.phase === "NEEDS_QUESTION") return fetchQuestion(id, false);
+
+    if (saved.question) {
+      showQuestion(saved.question);
+      const answer = saved.pendingAnswer;
+      if (answer) setFailure({ message: "Your last answer has not been evaluated yet.", retry: () => evaluate(answer, id) });
+      else speak(`Welcome back. ${saved.question.question}`);
+      return;
+    }
+
+    const last = saved.turns[saved.turns.length - 1];
+    showQuestion({ question: last.question, hints: [], isFollowUp: last.isFollowUp, questionNumber: saved.turns.length });
+    setEvaluation(last.evaluation);
+  };
+
+  const finishInterview = async () => {
+    if (!interviewId) return;
+    setIsLoadingQuestion(true);
+    setFailure(null);
+    SpeechRecognition.stopListening();
+    window.speechSynthesis.cancel();
+    try {
+      const data = await request(`/api/interview/${encodeURIComponent(interviewId)}/complete`, {});
+      showReport(data.report);
+    } catch (e) {
+      setFailure({ message: (e as Error).message, retry: finishInterview });
+    } finally {
+      setIsLoadingQuestion(false);
+    }
+  };
+
+  // Start or resume the interview once. React runs effects twice in development.
   useEffect(() => {
     if (!startedRef.current) {
       startedRef.current = true;
-      startInterview();
+      const savedId = searchParams.get("interview");
+      if (savedId) resumeInterview(savedId);
+      else startInterview();
     }
     return () => {
       SpeechRecognition.stopListening();
@@ -196,12 +278,12 @@ function InterviewRoom() {
     evaluate(answer);
   };
 
-  const evaluate = async (answer: string) => {
+  const evaluate = async (answer: string, id = interviewId) => {
     setIsEvaluating(true);
     setFailure(null);
 
     try {
-      const data: Evaluation = await post("/api/interview/evaluate", { interviewId, answer });
+      const data: Evaluation = await request("/api/interview/evaluate", { interviewId: id, answer });
       setEvaluation(data);
 
       // Dynamic response based on score
@@ -225,7 +307,7 @@ function InterviewRoom() {
          Click next question when you are ready to continue.`
       );
     } catch (e) {
-      setFailure({ message: (e as Error).message, retry: () => evaluate(answer) });
+      setFailure({ message: (e as Error).message, retry: () => evaluate(answer, id) });
     } finally {
       setIsEvaluating(false);
     }
@@ -253,8 +335,19 @@ function InterviewRoom() {
             <span className="text-xs bg-orange-100 text-orange-700 font-bold px-3 py-1 rounded-full">Follow-up</span>
           )}
         </div>
-        <div className="text-green-700 font-bold font-mono bg-green-50 px-4 py-2 rounded-full border border-green-200">
-          {formatTime(timer)}
+        <div className="flex items-center gap-4">
+          {interviewId && !report && (
+            <button
+              onClick={finishInterview}
+              disabled={isLoadingQuestion || isEvaluating}
+              className="text-slate-500 hover:text-green-600 disabled:opacity-50 transition-colors font-medium"
+            >
+              Finish &amp; Get Report
+            </button>
+          )}
+          <div className="text-green-700 font-bold font-mono bg-green-50 px-4 py-2 rounded-full border border-green-200">
+            {formatTime(timer)}
+          </div>
         </div>
       </header>
 

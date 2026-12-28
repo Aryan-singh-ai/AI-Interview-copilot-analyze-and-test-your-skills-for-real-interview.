@@ -5,8 +5,8 @@ import { stubCount } from "../helpers/stubLLM";
 import { prisma } from "@/lib/prisma";
 import { ingestDocument } from "@/lib/rag/ingest";
 import { analyzeJob, analyzeResume, evaluateAnswer, generateFeedback, generateFollowUp, generateQuestion, retrieveInterviewContext } from "@/lib/interview/nodes";
+import { getCheckpointer } from "@/lib/interview/checkpointer";
 import { initialState, type InterviewState } from "@/lib/interview/state";
-import { resetInterviewMemory } from "@/lib/interview/graph";
 import { POST as start } from "@/app/api/interview/start/route";
 import { POST as generate } from "@/app/api/interview/generate/route";
 import { POST as evaluate } from "@/app/api/interview/evaluate/route";
@@ -182,12 +182,12 @@ describe("moving through the interview", () => {
     expect((await interview.saved()).responses).toHaveLength(1);
   });
 
-  test("losing the in-memory state is reported instead of restarting silently", async () => {
+  test("missing saved progress is reported instead of restarting silently", async () => {
     await signIn();
     const interview = await begin();
     await interview.next();
     await interview.answer("a");
-    resetInterviewMemory();
+    await getCheckpointer().deleteThread(interview.interviewId);
     expect(await interview.next()).toMatchObject({ status: 409, error: expect.stringMatching(/start a new/i) });
   });
 });

@@ -26,7 +26,10 @@ export function getRagConfig() {
 }
 
 export function getInterviewConfig() {
-  return { questionTarget: number("INTERVIEW_QUESTIONS", 5, 1, 20) };
+  return {
+    questionTarget: number("INTERVIEW_QUESTIONS", 5, 1, 20),
+    checkpointPath: process.env.CHECKPOINT_DB_PATH || "./prisma/checkpoints.db",
+  };
 }
 
 export function getAiConfig() {

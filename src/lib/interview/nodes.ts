@@ -10,7 +10,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { buildContext } from "@/lib/rag/context";
 import { retrieveContext } from "@/lib/rag/retrieve";
-import { getDocumentText } from "@/lib/rag/vectorStore";
+import { getChunkTexts, getDocumentText } from "@/lib/rag/vectorStore";
 import { nextTopic } from "./routing";
 import {
   evaluationSchema,
@@ -21,9 +21,15 @@ import {
   resumeAnalysisSchema,
   type Report,
 } from "./schemas";
-import type { InterviewState, InterviewUpdate, Turn } from "./state";
+import type { InterviewState, InterviewUpdate, PassageRef, Turn } from "./state";
 
-const contextText = (state: InterviewState) => (state.context.length > 0 ? buildContext(state.context).text : null);
+// Reads the passages back from ChromaDB. A document deleted since then is left out.
+async function contextText({ userId, context }: InterviewState): Promise<string | null> {
+  if (context.length === 0) return null;
+  const texts = await getChunkTexts(userId, context.map((passage) => passage.id));
+  const chunks = context.flatMap((passage) => (texts.has(passage.id) ? [{ ...passage, text: texts.get(passage.id)! }] : []));
+  return chunks.length > 0 ? buildContext(chunks).text : null;
+}
 
 export async function analyzeResume(state: InterviewState): Promise<InterviewUpdate> {
   const text = await getDocumentText(state.userId, state.resumeDocumentId!);
@@ -44,7 +50,17 @@ export async function retrieveInterviewContext(state: InterviewState) {
     query: focusTopic ?? `${state.role} skills and experience`,
     documentIds: [state.resumeDocumentId, state.jobDocumentId].filter((id) => id !== null),
   });
-  return { focusTopic, context: chunks } satisfies InterviewUpdate;
+  const context: PassageRef[] = buildContext(chunks).sources.map((source) => ({
+    id: source.id,
+    number: source.number,
+    documentId: source.documentId,
+    documentType: source.documentType,
+    filename: source.filename,
+    section: source.section,
+    chunkIndex: source.chunkIndex,
+    score: source.score,
+  }));
+  return { focusTopic, context } satisfies InterviewUpdate;
 }
 
 export async function generateQuestion(state: InterviewState) {
@@ -54,8 +70,10 @@ export async function generateQuestion(state: InterviewState) {
       experience: state.experience,
       difficulty: state.difficulty,
       focusTopic: state.focusTopic,
-      context: contextText(state),
-      previousQuestions: state.turns.map((turn) => turn.question),
+      context: await contextText(state),
+      previousQuestions: [...state.memory.previousQuestions, ...state.turns.map((turn) => turn.question)],
+      strongTopics: state.memory.strongTopics,
+      weakTopics: state.memory.weakTopics,
     }),
     questionSchema
   );
@@ -65,7 +83,7 @@ export async function generateQuestion(state: InterviewState) {
 export async function generateFollowUp(state: InterviewState) {
   const { question, answer, topic, evaluation } = state.turns.at(-1)!;
   const followUp = await completeAs(
-    followUpPrompt({ role: state.role, question, answer: answer!, weaknesses: evaluation!.weaknesses, context: contextText(state) }),
+    followUpPrompt({ role: state.role, question, answer: answer!, weaknesses: evaluation!.weaknesses, context: await contextText(state) }),
     followUpSchema
   );
   return { currentQuestion: { ...followUp, topic, isFollowUp: true } } satisfies InterviewUpdate;
@@ -75,7 +93,7 @@ export async function evaluateAnswer(state: InterviewState) {
   const { question, topic, isFollowUp } = state.currentQuestion!;
   const answer = state.pendingAnswer!;
   const evaluation = await completeAs(
-    evaluateAnswerPrompt({ role: state.role, question, answer, context: contextText(state) }),
+    evaluateAnswerPrompt({ role: state.role, question, answer, context: await contextText(state) }),
     evaluationSchema
   );
 

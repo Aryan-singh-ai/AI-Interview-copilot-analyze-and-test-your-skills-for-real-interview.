@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
     "pdf-parse",
     "@langchain/core",
     "@langchain/langgraph",
+    "@langchain/langgraph-checkpoint-sqlite",
     "@langchain/openai",
     "@langchain/textsplitters",
   ],

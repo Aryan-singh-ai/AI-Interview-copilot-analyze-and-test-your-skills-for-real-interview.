@@ -93,6 +93,15 @@ export default function Dashboard() {
                         Score: <span className="text-green-600 font-bold">{interview.overallScore?.toFixed(1) || "N/A"}/10</span> • {new Date(interview.createdAt).toLocaleDateString()}
                       </p>
                     </div>
+                    <div className="flex gap-2">
+                    {interview.canResume && (
+                      <button
+                        onClick={() => router.push(`/interview?role=${encodeURIComponent(interview.role)}&interview=${interview.id}`)}
+                        className="px-4 py-2 bg-green-600 text-white hover:bg-green-700 rounded-lg text-sm font-bold shadow-sm"
+                      >
+                        Resume
+                      </button>
+                    )}
                     <button 
                       onClick={() => setSelectedFeedback({
                         role: interview.role,
@@ -105,6 +114,7 @@ export default function Dashboard() {
                     >
                       View Feedback
                     </button>
+                    </div>
                   </div>
                 ))
               )}
