@@ -61,6 +61,5 @@ Both return 409 when the request does not fit the current step.
 ## Known limits
 
 - Saved progress was added in [Phase 4](PHASE_4_MEMORY.md).
-- **Job descriptions have no input on the page yet.** The API accepts them; the form is Phase 6.
 - The double-click lock works within one server process, which matches the local setup.
-- Not tested with a real LLM: question quality, and how often it asks for a follow-up.
+- Real-model results are in [Phase 5](PHASE_5_EVALUATION.md) and [Phase 7](PHASE_7_FINAL.md).

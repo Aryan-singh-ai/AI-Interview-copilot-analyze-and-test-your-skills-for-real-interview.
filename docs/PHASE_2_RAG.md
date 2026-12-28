@@ -29,7 +29,7 @@ question -> embed -> search (filtered by user) -> numbered passages for the LLM
 
 "Semantic" chunking here means splitting by document structure. It does not use embeddings to find boundaries.
 
-Interview questions do **not** use this context yet. That is Phase 3.
+Interview questions use this context since [Phase 3](PHASE_3_LANGGRAPH.md).
 
 ## API
 
@@ -60,5 +60,4 @@ npm run db:migrate
 - Login codes and send limits are held in memory: they reset on restart and support one server process.
 - Redaction covers email addresses and phone numbers, not names, postal addresses or profile links.
 - ChromaDB has no password. The start script only accepts connections from this computer.
-- AI scores are still saved without validation (audit item F1). Phase 3 fixes this.
 - `pdf2json` and `@clerk/nextjs` are now unused and can be removed.
