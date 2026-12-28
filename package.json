@@ -7,14 +7,18 @@
     "build": "prisma generate && next build",
     "postinstall": "prisma generate",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "chroma": "node scripts/chroma.mjs",
+    "db:migrate": "prisma migrate deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.0",
     "@prisma/client": "^5.22.0",
     "@types/nodemailer": "^8.0.0",
-    "next": "^16.2.4",
-    "nodemailer": "^8.0.7",
+    "next": "^16.5.3",
+    "nodemailer": "^11.4.1",
     "openai": "^6.35.0",
     "pdf-parse": "^2.4.5",
     "pdf2json": "^4.0.3",
@@ -22,17 +26,26 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-speech-recognition": "^4.0.1",
-    "regenerator-runtime": "^0.14.1"
+    "regenerator-runtime": "^0.14.1",
+    "@langchain/core": "^1.5.7",
+    "@langchain/openai": "^1.9.1",
+    "@langchain/textsplitters": "^1.0.2",
+    "chromadb": "^3.5.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/react-speech-recognition": "^3.9.6",
     "eslint": "^9",
-    "eslint-config-next": "16.2.4",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

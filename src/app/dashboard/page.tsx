@@ -20,6 +20,7 @@ export default function Dashboard() {
     const fetchInterviews = async () => {
       try {
         const res = await fetch("/api/interviews");
+        if (res.status === 401) return router.push("/");
         const data = await res.json();
         if (data.interviews) setInterviews(data.interviews);
       } catch (e) {
@@ -29,7 +30,12 @@ export default function Dashboard() {
       }
     };
     fetchInterviews();
-  }, []);
+  }, [router]);
+
+  const signOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/");
+  };
 
   return (
     <div className="min-h-screen bg-white text-slate-900 p-8 relative">
@@ -52,7 +58,7 @@ export default function Dashboard() {
           >
             Start Interview
           </button>
-          <button onClick={() => router.push("/")} className="text-slate-500 hover:text-green-600 font-medium">
+          <button onClick={signOut} className="text-slate-500 hover:text-green-600 font-medium">
             Sign Out
           </button>
         </div>

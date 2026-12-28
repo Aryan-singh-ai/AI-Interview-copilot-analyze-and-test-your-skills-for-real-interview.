@@ -1,34 +1,22 @@
 import { NextResponse } from "next/server";
-import OpenAI from "openai";
+import { z } from "zod";
+import { completeJson } from "@/lib/ai/models";
 import { generateInterviewPrompt } from "@/lib/ai/prompts";
+import { errorResponse, parseJson } from "@/lib/api/errors";
+import { requireUserId } from "@/lib/auth/session";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-  baseURL: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
-  defaultHeaders: {
-    "HTTP-Referer": "http://localhost:3000",
-    "X-Title": "InterviewPilot AI",
-  },
+const body = z.object({
+  role: z.string().trim().min(1).max(100),
+  experience: z.string().max(100),
+  difficulty: z.string().max(20),
 });
 
 export async function POST(req: Request) {
   try {
-    const { role, experience, difficulty } = await req.json();
-
-    const prompt = generateInterviewPrompt(role, experience, difficulty);
-
-    const completion = await openai.chat.completions.create({
-      model: "openai/gpt-4o-mini",
-      messages: [{ role: "system", content: prompt }],
-      response_format: { type: "json_object" },
-    });
-
-    const responseContent = completion.choices[0]?.message?.content || "{}";
-    const data = JSON.parse(responseContent);
-
-    return NextResponse.json(data);
+    await requireUserId();
+    const { role, experience, difficulty } = await parseJson(req, body);
+    return NextResponse.json(await completeJson(generateInterviewPrompt(role, experience, difficulty)));
   } catch (error) {
-    console.error("Generate API Error:", error);
-    return NextResponse.json({ error: "Failed to generate interview question" }, { status: 500 });
+    return errorResponse(error, "Failed to generate interview question");
   }
 }

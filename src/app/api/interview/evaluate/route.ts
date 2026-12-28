@@ -1,34 +1,34 @@
 import { NextResponse } from "next/server";
-import OpenAI from "openai";
+import { z } from "zod";
+import { completeJson } from "@/lib/ai/models";
 import { evaluateAnswerPrompt } from "@/lib/ai/prompts";
+import { ApiError, errorResponse, parseJson } from "@/lib/api/errors";
+import { requireUserId } from "@/lib/auth/session";
+import { prisma } from "@/lib/prisma";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-  baseURL: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
-  defaultHeaders: {
-    "HTTP-Referer": "http://localhost:3000",
-    "X-Title": "InterviewPilot AI",
-  },
+const body = z.object({
+  question: z.string().min(1).max(5000),
+  answer: z.string().trim().min(1).max(20_000),
+  role: z.string().max(100),
+  interviewId: z.string().nullish(),
 });
+
+// The shape requested in evaluateAnswerPrompt. Phase 3 replaces this cast with validation.
+type Evaluation = { score: number; strengths: string[]; weaknesses: string[]; improvedAnswer: string };
 
 export async function POST(req: Request) {
   try {
-    const { answer, question, role, interviewId } = await req.json();
+    const userId = await requireUserId();
+    const { answer, question, role, interviewId } = await parseJson(req, body);
 
-    const prompt = evaluateAnswerPrompt(question, answer, role);
+    if (interviewId && !(await prisma.interview.findFirst({ where: { id: interviewId, userId } }))) {
+      throw new ApiError(404, "Interview not found");
+    }
 
-    const completion = await openai.chat.completions.create({
-      model: "openai/gpt-4o-mini",
-      messages: [{ role: "system", content: prompt }],
-      response_format: { type: "json_object" },
-    });
-
-    const responseContent = completion.choices[0]?.message?.content || "{}";
-    const data = JSON.parse(responseContent);
+    const data = (await completeJson(evaluateAnswerPrompt(question, answer, role))) as Evaluation;
 
     // Save to DB if interviewId exists
     if (interviewId) {
-      const { prisma } = await import("@/lib/prisma");
       await prisma.response.create({
         data: {
           interviewId,
@@ -54,7 +54,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json(data);
   } catch (error) {
-    console.error("Evaluate API Error:", error);
-    return NextResponse.json({ error: "Failed to evaluate answer" }, { status: 500 });
+    return errorResponse(error, "Failed to evaluate answer");
   }
 }

@@ -16,6 +16,7 @@ model User {
   role       String?     // e.g., "Software Engineer"
   resumeUrl  String?
   interviews Interview[]
+  documents  Document[]
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 }
@@ -45,4 +46,23 @@ model Response {
   weaknesses      String?   // JSON string
   improvedAnswer  String?
   createdAt       DateTime  @default(now())
+}
+
+// A resume or job description. Its text lives only in ChromaDB, as redacted chunks.
+model Document {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         String   // "RESUME", "JOB_DESCRIPTION"
+  filename     String
+  contentHash  String   // SHA-256 of the cleaned text; stops duplicate embedding
+  status       String   @default("PENDING") // "PENDING", "READY", "FAILED"
+  error        String?
+  chunkCount   Int      @default(0)
+  indexVersion String?  // embedding model and chunk settings the index was built with
+  analysis     String?  // JSON string: detected roles and experience (resumes only)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, type, contentHash])
 }

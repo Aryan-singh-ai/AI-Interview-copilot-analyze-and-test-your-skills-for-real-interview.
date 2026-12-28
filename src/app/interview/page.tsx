@@ -3,7 +3,7 @@
 import "regenerator-runtime/runtime";
 import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import SpeechRecognition, { useSpeechRecognition } from "react-speech-recognition";
 
 type Evaluation = {
@@ -19,6 +19,7 @@ type Message = {
 };
 
 function InterviewRoom() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const ROLE = searchParams.get("role") || "Software Engineer";
   const EXPERIENCE = searchParams.get("experience") || "2";
@@ -122,6 +123,7 @@ function InterviewRoom() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ role: ROLE, difficulty: DIFFICULTY }),
         });
+        if (res.status === 401) return router.push("/");
         const data = await res.json();
         if (data.interviewId) setInterviewId(data.interviewId);
       } catch (e) {

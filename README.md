@@ -5,7 +5,16 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Requires Node.js 22.12 or newer.
+
+1. Install packages: `npm install`
+2. Copy `.env.example` to `.env` and fill in `SESSION_SECRET` and `OPENAI_API_KEY`. Add the Gmail values, or set `OTP_DEV_LOG="true"` to print login codes in the server console during development.
+3. Create the database: `npm run db:migrate`
+4. Start ChromaDB in its own terminal and leave it running: `npm run chroma`
+
+Run the tests with `npm test`. They need no API key and start their own temporary ChromaDB. See [docs/PHASE_2_RAG.md](docs/PHASE_2_RAG.md) for how document search works.
+
+Then run the development server:
 
 ```bash
 npm run dev
