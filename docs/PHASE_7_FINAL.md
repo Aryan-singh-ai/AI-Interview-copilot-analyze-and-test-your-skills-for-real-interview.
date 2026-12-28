@@ -43,9 +43,12 @@ worked there against the stand-in AI service. All tests, the type check, lint an
 - macOS and Linux.
 - OpenRouter and OpenAI with real requests.
 
+## Package updates
+
+After the tests above, the unused `pdf2json` and `@clerk/nextjs` were removed and `npm audit fix` was
+applied without `--force`. `npm audit` went from 16 vulnerable packages to 0. The tests, type check,
+lint, a clean `npm ci`, the build and an interview through the API were then repeated.
+
 ## Open points
 
-- `npm audit` lists 16 vulnerable packages: 3 used at runtime and 13 in lint and build tools. Fixes are
-  available and have not been applied.
-- `pdf2json` and `@clerk/nextjs` are unused and can be removed.
 - Next.js warns that the `middleware` file name is deprecated in favour of `proxy`.

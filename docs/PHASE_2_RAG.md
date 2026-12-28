@@ -60,4 +60,4 @@ npm run db:migrate
 - Login codes and send limits are held in memory: they reset on restart and support one server process.
 - Redaction covers email addresses and phone numbers, not names, postal addresses or profile links.
 - ChromaDB has no password. The start script only accepts connections from this computer.
-- `pdf2json` and `@clerk/nextjs` are now unused and can be removed.
+- `pdf2json` and `@clerk/nextjs` became unused here and were removed after Phase 7.
