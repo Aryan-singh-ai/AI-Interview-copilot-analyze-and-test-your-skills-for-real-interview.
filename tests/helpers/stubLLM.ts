@@ -15,11 +15,30 @@ export function wordVector(text: string): number[] {
   return vector.map((v) => v / length);
 }
 
+function answerFor(system: string, data: string, invalid: boolean) {
+  if (invalid) return {};
+  if (system.includes('"topRoles"')) {
+    return { topRoles: ["Backend Developer"], experienceYears: "3", experienceLevel: "Mid-Level", profileSummary: "Backend developer." };
+  }
+  if (system.includes('"projects"')) return { summary: "Backend developer.", skills: ["Redis"], projects: ["Billing service"] };
+  if (system.includes('"requirements"')) return { summary: "Backend role.", requirements: ["Kubernetes"] };
+  if (system.includes('"needsFollowUp"')) {
+    const score = data.includes("SCORE_99") ? 99 : Number(/SCORE_(\d)\b/.exec(data)?.[1] ?? 7);
+    return { score, strengths: ["clear"], weaknesses: ["short"], improvedAnswer: "Add detail.", needsFollowUp: data.includes("VAGUE") };
+  }
+  if (system.includes('"improvements"')) return { summary: "Solid interview.", strengths: ["clear"], improvements: ["add detail"] };
+  if (system.includes("follow-up question")) return { question: "Can you be more specific?", hints: ["numbers"] };
+  const topic = /<focus_topic>\n(.*)\n/.exec(data)?.[1] ?? "databases";
+  return { question: `Tell me about ${topic}.`, hints: ["b-tree"], topic };
+}
+
 // A tiny OpenAI-compatible server. Text containing FAIL_EMBEDDING, RATE_LIMIT or
-// FAIL_LLM triggers the matching error. GET /count reports embedded texts containing ?q=
+// FAIL_LLM triggers the matching error, and
+// FAIL_ONCE-<id> or INVALID_ONCE-<id> does so for the first request only. GET /count reports embedded texts containing ?q=
 export async function startStubLLM() {
   const embedded: string[] = [];
   const prompts: string[] = [];
+  const seen = new Set<string>();
 
   const server = createServer((req, res) => {
     let raw = "";
@@ -35,6 +54,7 @@ export async function startStubLLM() {
         return reply(200, {
           embedded: embedded.filter((t) => t.includes(q)).length,
           prompts: prompts.filter((t) => t.includes(q)).length,
+          texts: prompts.filter((t) => t.includes(q)),
         });
       }
 
@@ -55,11 +75,14 @@ export async function startStubLLM() {
       const prompt: string = body.messages.map((m: { content: string }) => m.content).join("\n");
       prompts.push(prompt);
       if (prompt.includes("FAIL_LLM")) return reply(400, { error: { message: "bad" } });
-      const content = prompt.includes("evaluating a candidate")
-        ? { score: 7, strengths: ["clear"], weaknesses: ["short"], improvedAnswer: "Add detail." }
-        : prompt.includes("Resume Content")
-          ? { topRoles: ["Backend Developer"], experienceYears: "3", experienceLevel: "Mid-Level", profileSummary: "Backend developer." }
-          : { question: "What is an index?", hints: ["b-tree"] };
+      const once = (marker: string) => {
+        const id = new RegExp(`${marker}-[\\w-]+`).exec(prompt)?.[0];
+        if (!id || seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      };
+      if (once("FAIL_ONCE")) return reply(400, { error: { message: "bad" } });
+      const content = answerFor(body.messages[0].content, body.messages[1].content, once("INVALID_ONCE"));
       reply(200, {
         id: "x",
         object: "chat.completion",
@@ -75,7 +98,7 @@ export async function startStubLLM() {
   };
 }
 
-export async function stubCount(q: string): Promise<{ embedded: number; prompts: number }> {
+export async function stubCount(q: string): Promise<{ embedded: number; prompts: number; texts: string[] }> {
   const url = new URL("/count", process.env.OPENAI_BASE_URL);
   url.searchParams.set("q", q);
   return (await fetch(url)).json();

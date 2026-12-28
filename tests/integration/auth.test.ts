@@ -97,11 +97,18 @@ describe("access control", () => {
     expect(await prisma.response.count({ where: { interviewId } })).toBe(0);
   });
 
+  test("one user cannot advance another user's interview", async () => {
+    await signIn();
+    const { interviewId } = await (await start(jsonRequest(body))).json();
+    await signIn();
+    expect((await generate(jsonRequest({ interviewId }))).status).toBe(404);
+  });
+
   test("the owner's interview still works from start to history", async () => {
     await signIn();
     const { interviewId } = await (await start(jsonRequest(body))).json();
-    expect((await (await generate(jsonRequest(body))).json()).question).toBe("What is an index?");
-    expect((await (await evaluate(jsonRequest({ ...body, interviewId }))).json()).score).toBe(7);
+    expect((await (await generate(jsonRequest({ interviewId }))).json()).question).toBe("Tell me about databases.");
+    expect((await (await evaluate(jsonRequest({ interviewId, answer: "a" }))).json()).score).toBe(7);
     const history = (await (await interviews()).json()).interviews;
     expect(history).toHaveLength(1);
     expect(history[0]).toMatchObject({ id: interviewId, overallScore: 7 });
@@ -109,12 +116,12 @@ describe("access control", () => {
 
   test("a wordy experience value from resume analysis is accepted", async () => {
     await signIn();
-    const res = await generate(jsonRequest({ ...body, experience: "approximately 3-4 years, plus internships" }));
+    const res = await start(jsonRequest({ ...body, experience: "approximately 3-4 years, plus internships" }));
     expect(res.status).toBe(200);
   });
 
   test("oversized answers are rejected before reaching the LLM", async () => {
     await signIn();
-    expect((await evaluate(jsonRequest({ ...body, answer: "x".repeat(20_001) }))).status).toBe(400);
+    expect((await evaluate(jsonRequest({ interviewId: "x", answer: "x".repeat(20_001) }))).status).toBe(400);
   });
 });

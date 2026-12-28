@@ -31,6 +31,13 @@ model Interview {
   overallScore  Float?     // out of 10
   status        String     @default("IN_PROGRESS") // "IN_PROGRESS", "COMPLETED"
   responses     Response[]
+  experience    String?    // years, as shown to the interviewer
+  resumeId      String?
+  resume        Document?  @relation("InterviewResume", fields: [resumeId], references: [id], onDelete: SetNull)
+  jobId         String?
+  job           Document?  @relation("InterviewJob", fields: [jobId], references: [id], onDelete: SetNull)
+  report        String?    // JSON string, set when COMPLETED
+  completedAt   DateTime?
   createdAt     DateTime   @default(now())
 }
 
@@ -45,6 +52,9 @@ model Response {
   strengths       String?   // JSON string
   weaknesses      String?   // JSON string
   improvedAnswer  String?
+  position        Int?      // order within the interview, from 0
+  topic           String?
+  isFollowUp      Boolean   @default(false)
   createdAt       DateTime  @default(now())
 }
 
@@ -63,6 +73,9 @@ model Document {
   analysis     String?  // JSON string: detected roles and experience (resumes only)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  resumeFor Interview[] @relation("InterviewResume")
+  jobFor    Interview[] @relation("InterviewJob")
 
   @@unique([userId, type, contentHash])
 }

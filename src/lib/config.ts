@@ -25,6 +25,10 @@ export function getRagConfig() {
   };
 }
 
+export function getInterviewConfig() {
+  return { questionTarget: number("INTERVIEW_QUESTIONS", 5, 1, 20) };
+}
+
 export function getAiConfig() {
   return {
     apiKey: process.env.OPENAI_API_KEY,

@@ -16,26 +16,42 @@ function serviceError(error: unknown, service: string): ApiError {
   return new ApiError(502, `The ${service} service failed. Please try again.`, { cause: error });
 }
 
-// Sends one prompt and returns the parsed JSON object, unvalidated.
-export async function completeJson(prompt: string): Promise<unknown> {
+// Instructions go in `system`. Anything written by a user goes in `data`.
+export type Prompt = { system: string; data: string };
+
+async function completeJson({ system, data }: Prompt): Promise<unknown> {
   const { apiKey, baseURL, llmModel, maxRetries } = getAiConfig();
+  let content: string;
   try {
-    const client = new OpenAI({ apiKey, baseURL, maxRetries, defaultHeaders });
+    const client = new OpenAI({ apiKey, baseURL, maxRetries, timeout: 60_000, defaultHeaders });
     const completion = await client.chat.completions.create({
       model: llmModel,
-      messages: [{ role: "system", content: prompt }],
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: data },
+      ],
       response_format: { type: "json_object" },
     });
-    return JSON.parse(completion.choices[0]?.message?.content || "{}");
+    content = completion.choices[0]?.message?.content ?? "";
   } catch (error) {
     throw serviceError(error, "AI");
   }
+  try {
+    return JSON.parse(content);
+  } catch {
+    return null; // fails validation in completeAs
+  }
 }
 
-export async function completeAs<T extends z.ZodType>(prompt: string, schema: T): Promise<z.infer<T>> {
-  const result = schema.safeParse(await completeJson(prompt));
-  if (!result.success) throw new ApiError(502, "The AI service returned an incomplete answer. Please try again.", { cause: result.error });
-  return result.data;
+// Returns a validated answer, asking once more if the first reply is malformed.
+export async function completeAs<T extends z.ZodType>(prompt: Prompt, schema: T): Promise<z.infer<T>> {
+  let cause: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = schema.safeParse(await completeJson(prompt));
+    if (result.success) return result.data;
+    cause = result.error;
+  }
+  throw new ApiError(502, "The AI service returned an invalid answer. Please try again.", { cause });
 }
 
 function embeddings() {

@@ -26,6 +26,15 @@ export default async function setup() {
     OPENAI_BASE_URL: stub.url,
     CHROMA_URL: chromaUrl,
     CHROMA_DATA_PATH: path.join(dir, "chroma"),
+    // Pinned so that a developer's own .env cannot change test results.
+    OTP_DEV_LOG: "false",
+    LLM_MODEL: "test/chat",
+    EMBEDDING_MODEL: "test/embedding",
+    AI_MAX_RETRIES: "3",
+    INTERVIEW_QUESTIONS: "5",
+    RAG_CHUNK_SIZE: "1000",
+    RAG_CHUNK_OVERLAP: "150",
+    RAG_TOP_K: "5",
     GMAIL_USER: "sender@example.test",
     GMAIL_APP_PASSWORD: "unused",
   });

@@ -12,7 +12,7 @@ Requires Node.js 22.12 or newer.
 3. Create the database: `npm run db:migrate`
 4. Start ChromaDB in its own terminal and leave it running: `npm run chroma`
 
-Run the tests with `npm test`. They need no API key and start their own temporary ChromaDB. See [docs/PHASE_2_RAG.md](docs/PHASE_2_RAG.md) for how document search works.
+Run the tests with `npm test`. They need no API key and start their own temporary ChromaDB. See [docs/PHASE_2_RAG.md](docs/PHASE_2_RAG.md) for how document search works and [docs/PHASE_3_LANGGRAPH.md](docs/PHASE_3_LANGGRAPH.md) for the interview workflow.
 
 Then run the development server:
 

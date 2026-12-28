@@ -15,8 +15,13 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.0",
+    "@langchain/core": "^1.5.7",
+    "@langchain/langgraph": "^1.8.2",
+    "@langchain/openai": "^1.9.1",
+    "@langchain/textsplitters": "^1.0.2",
     "@prisma/client": "^5.22.0",
     "@types/nodemailer": "^8.0.0",
+    "chromadb": "^3.5.0",
     "next": "^16.5.3",
     "nodemailer": "^11.4.1",
     "openai": "^6.35.0",
@@ -27,10 +32,6 @@
     "react-dom": "19.2.4",
     "react-speech-recognition": "^4.0.1",
     "regenerator-runtime": "^0.14.1",
-    "@langchain/core": "^1.5.7",
-    "@langchain/openai": "^1.9.1",
-    "@langchain/textsplitters": "^1.0.2",
-    "chromadb": "^3.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

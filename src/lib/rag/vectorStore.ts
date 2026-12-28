@@ -106,6 +106,18 @@ export function countDocumentVectors(userId: string, documentId: string): Promis
   });
 }
 
+// The document's indexed text, in its original order.
+export function getDocumentText(userId: string, documentId: string): Promise<string> {
+  return guard(async () => {
+    const result = await (await collection()).get({ where: ownedBy(userId, [documentId]), include: ["documents", "metadatas"] });
+    return result.documents
+      .map((text, i) => ({ text: text ?? "", index: Number(result.metadatas[i]?.chunkIndex) }))
+      .sort((a, b) => a.index - b.index)
+      .map((chunk) => chunk.text)
+      .join("\n\n");
+  });
+}
+
 // Clears every collection, because the document may have been indexed with an earlier model.
 export function deleteDocumentVectors(userId: string, documentId: string): Promise<void> {
   return guard(async () => {

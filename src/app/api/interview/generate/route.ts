@@ -1,21 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { completeJson } from "@/lib/ai/models";
-import { generateInterviewPrompt } from "@/lib/ai/prompts";
 import { errorResponse, parseJson } from "@/lib/api/errors";
 import { requireUserId } from "@/lib/auth/session";
+import { nextStep } from "@/lib/interview/service";
 
 const body = z.object({
-  role: z.string().trim().min(1).max(100),
-  experience: z.string().max(100),
-  difficulty: z.string().max(20),
+  interviewId: z.string().min(1),
+  skip: z.boolean().optional(), // move past an unanswered question
 });
 
 export async function POST(req: Request) {
   try {
-    await requireUserId();
-    const { role, experience, difficulty } = await parseJson(req, body);
-    return NextResponse.json(await completeJson(generateInterviewPrompt(role, experience, difficulty)));
+    const userId = await requireUserId();
+    const { interviewId, skip = false } = await parseJson(req, body);
+    return NextResponse.json(await nextStep(userId, interviewId, skip));
   } catch (error) {
     return errorResponse(error, "Failed to generate interview question");
   }

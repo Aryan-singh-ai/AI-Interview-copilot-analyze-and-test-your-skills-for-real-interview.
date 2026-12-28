@@ -19,6 +19,7 @@ export async function GET() {
 
     const parsedInterviews = interviews.map(interview => ({
       ...interview,
+      report: interview.report ? JSON.parse(interview.report) : null,
       responses: interview.responses.map(resp => ({
         ...resp,
         strengths: resp.strengths ? JSON.parse(resp.strengths) : [],
