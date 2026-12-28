@@ -21,7 +21,11 @@ type Report = {
   questionsAnswered: number;
 };
 
-type Question = { question: string; hints: string[]; isFollowUp: boolean; questionNumber: number };
+type Source = { documentType: string; section: string };
+type Question = { question: string; hints: string[]; isFollowUp: boolean; questionNumber: number; sources?: Source[] };
+
+const describeSources = (sources: Source[]) =>
+  [...new Set(sources.map((s) => `${s.documentType === "RESUME" ? "Resume" : "Job description"}${s.section ? ` (${s.section})` : ""}`))].join(", ");
 
 type Snapshot = {
   phase: "NEEDS_QUESTION" | "AWAITING_ANSWER" | "EVALUATION_FAILED" | "AWAITING_NEXT" | "COMPLETED";
@@ -42,6 +46,7 @@ function InterviewRoom() {
   const ROLE = searchParams.get("role") || "Software Engineer";
   const EXPERIENCE = searchParams.get("experience") || "2";
   const RESUME_ID = searchParams.get("resume");
+  const JOB_ID = searchParams.get("job");
   const DIFFICULTY = "medium";
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -55,6 +60,7 @@ function InterviewRoom() {
   const [questionCount, setQuestionCount] = useState(0);
   const [timer, setTimer] = useState(0);
   const [isFollowUp, setIsFollowUp] = useState(false);
+  const [sources, setSources] = useState<Source[]>([]);
   const [report, setReport] = useState<Report | null>(null);
   const [failure, setFailure] = useState<{ message: string; retry: () => void } | null>(null);
   const startedRef = useRef(false);
@@ -124,6 +130,7 @@ function InterviewRoom() {
     setCurrentQuestion(q.question);
     setHints(q.hints);
     setIsFollowUp(q.isFollowUp);
+    setSources(q.sources ?? []);
     setQuestionCount(q.questionNumber);
   };
 
@@ -175,6 +182,7 @@ function InterviewRoom() {
         difficulty: DIFFICULTY,
         experience: EXPERIENCE,
         resumeId: RESUME_ID,
+        jobId: JOB_ID,
       });
       setInterviewId(data.interviewId);
 
@@ -355,7 +363,7 @@ function InterviewRoom() {
         {/* Center - Avatar + Controls */}
         <div className="flex-1 flex flex-col p-6 gap-4 overflow-y-auto bg-slate-50/50">
           {/* AI Avatar */}
-          <div className="bg-white border border-green-100 rounded-3xl p-8 flex flex-col items-center justify-center shadow-[0_10px_40px_rgba(34,197,94,0.08)] relative overflow-hidden">
+          <div className="shrink-0 bg-white border border-green-100 rounded-3xl p-8 flex flex-col items-center justify-center shadow-[0_10px_40px_rgba(34,197,94,0.08)] relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-b from-green-50/50 to-transparent pointer-events-none" />
 
             <div className="w-28 h-28 bg-green-50 rounded-full border-4 border-green-200 flex items-center justify-center relative shadow-lg mb-4 z-10">
@@ -371,6 +379,10 @@ function InterviewRoom() {
               <p className="text-lg text-center max-w-2xl text-slate-700 font-medium z-10 leading-relaxed">
                 {report ? "Interview complete" : currentQuestion && <>&ldquo;{currentQuestion}&rdquo;</>}
               </p>
+            )}
+
+            {!isLoadingQuestion && currentQuestion && sources.length > 0 && (
+              <p className="z-10 mt-3 text-xs text-slate-500 text-center">Passages used: {describeSources(sources)}</p>
             )}
 
             <button

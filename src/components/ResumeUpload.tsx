@@ -11,7 +11,7 @@ type ResumeAnalysis = {
   document?: { id: string; status: string; error: string | null } | null;
 };
 
-export default function ResumeUpload() {
+export default function ResumeUpload({ jobId }: { jobId?: string }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -43,8 +43,8 @@ export default function ResumeUpload() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to analyze resume");
       setAnalysis(data);
-    } catch (err: any) {
-      setError(err.message || "Something went wrong");
+    } catch (err) {
+      setError((err as Error).message || "Something went wrong");
     } finally {
       setUploading(false);
     }
@@ -53,6 +53,7 @@ export default function ResumeUpload() {
   const startInterview = (role: string, experience: string) => {
     const params = new URLSearchParams({ role, experience });
     if (analysis?.document?.status === "READY") params.set("resume", analysis.document.id);
+    if (jobId) params.set("job", jobId);
     router.push(`/interview?${params}`);
   };
 

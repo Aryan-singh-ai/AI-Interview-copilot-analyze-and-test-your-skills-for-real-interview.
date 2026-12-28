@@ -16,6 +16,8 @@ Run the tests with `npm test`. They need no API key and start their own temporar
 
 Measure the quality of the AI output with `npm run evaluate`. This calls the real AI service, so it needs your API key and costs money. See [docs/PHASE_5_EVALUATION.md](docs/PHASE_5_EVALUATION.md).
 
+The dashboard and interview page are described in [docs/PHASE_6_FRONTEND.md](docs/PHASE_6_FRONTEND.md).
+
 Then run the development server:
 
 ```bash

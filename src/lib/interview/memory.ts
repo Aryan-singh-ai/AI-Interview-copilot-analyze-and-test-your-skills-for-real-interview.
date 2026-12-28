@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { WEAK_SCORE } from "@/lib/progress";
 
 // What carries over from a user's earlier interviews. It is worked out from saved
 // responses each time, so there is no second copy to keep in step. It holds
@@ -8,7 +9,6 @@ export type CandidateMemory = { strongTopics: string[]; weakTopics: string[]; pr
 export const NO_MEMORY: CandidateMemory = { strongTopics: [], weakTopics: [], previousQuestions: [] };
 
 const STRONG_SCORE = 8;
-const WEAK_SCORE = 6;
 const MAX_QUESTIONS = 20;
 const MAX_RESPONSES = 100;
 

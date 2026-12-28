@@ -11,7 +11,7 @@ export async function GET() {
     const interviews = await prisma.interview.findMany({
       where: { userId },
       include: {
-        responses: true,
+        responses: { orderBy: { position: "asc" } },
       },
       orderBy: {
         createdAt: "desc",

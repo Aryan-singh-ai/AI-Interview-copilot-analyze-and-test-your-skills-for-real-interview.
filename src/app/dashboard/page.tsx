@@ -1,19 +1,32 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import JobDescription, { type SavedJob } from "@/components/JobDescription";
 import ResumeUpload from "@/components/ResumeUpload";
 import { JOB_ROLES } from "@/lib/ai/prompts";
+import { weakestTopics, weeklyAverages } from "@/lib/progress";
+
+type SavedAnswer = {
+  id: string; question: string; topic: string | null; isFollowUp: boolean; score: number | null;
+  strengths: string[]; weaknesses: string[]; improvedAnswer: string | null; createdAt: string;
+};
+
+type SavedInterview = {
+  id: string; role: string; overallScore: number | null; createdAt: string; canResume: boolean;
+  report: { summary: string; strengths: string[]; improvements: string[] } | null;
+  responses: SavedAnswer[];
+};
+
+const formatScore = (score: number | null) => (score === null ? "N/A" : `${score.toFixed(1)}/10`);
 
 export default function Dashboard() {
   const router = useRouter();
-  const [selectedRole, setSelectedRole] = useState("Software Engineer");
-  const [selectedFeedback, setSelectedFeedback] = useState<null | {
-    role: string; score: number; strengths: string[]; weaknesses: string[]; improved: string;
-  }>(null);
-
-  const [interviews, setInterviews] = useState<any[]>([]);
+  const [selectedRole, setSelectedRole] = useState(JOB_ROLES[0]);
+  const [selectedFeedback, setSelectedFeedback] = useState<SavedInterview | null>(null);
+  const [job, setJob] = useState<SavedJob | null>(null);
+  const [interviews, setInterviews] = useState<SavedInterview[]>([]);
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,9 +35,11 @@ export default function Dashboard() {
         const res = await fetch("/api/interviews");
         if (res.status === 401) return router.push("/");
         const data = await res.json();
-        if (data.interviews) setInterviews(data.interviews);
+        if (!res.ok) throw new Error(data.error);
+        setInterviews(data.interviews);
       } catch (e) {
         console.error("Failed to fetch interviews:", e);
+        setLoadError("Your interview history could not be loaded. Please refresh the page.");
       } finally {
         setLoading(false);
       }
@@ -36,6 +51,16 @@ export default function Dashboard() {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/");
   };
+
+  const startInterview = () => {
+    const params = new URLSearchParams({ role: selectedRole, experience: "2" });
+    if (job) params.set("job", job.id);
+    router.push(`/interview?${params}`);
+  };
+
+  const answers = interviews.flatMap((interview) => interview.responses);
+  const week = weeklyAverages(answers);
+  const weakTopics = weakestTopics(answers);
 
   return (
     <div className="min-h-screen bg-white text-slate-900 p-8 relative">
@@ -53,7 +78,7 @@ export default function Dashboard() {
             ))}
           </select>
           <button
-            onClick={() => router.push(`/interview?role=${encodeURIComponent(selectedRole)}&experience=2`)}
+            onClick={startInterview}
             className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold transition-all shadow-[0_10px_20px_rgba(34,197,94,0.2)]"
           >
             Start Interview
@@ -74,11 +99,13 @@ export default function Dashboard() {
                   <div className="w-10 h-10 border-4 border-green-200 border-t-green-600 rounded-full animate-spin mx-auto mb-3" />
                   <p className="text-slate-500 text-sm">Loading your history...</p>
                 </div>
+              ) : loadError ? (
+                <p role="alert" className="text-center py-12 text-sm text-red-500 font-medium">{loadError}</p>
               ) : interviews.length === 0 ? (
                 <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
                   <p className="text-slate-500 text-sm mb-4">No interviews yet. Start your first one!</p>
                   <button 
-                    onClick={() => router.push(`/interview?role=${encodeURIComponent(selectedRole)}&experience=2`)}
+                    onClick={startInterview}
                     className="text-green-600 font-bold hover:underline"
                   >
                     Start Now →
@@ -90,7 +117,7 @@ export default function Dashboard() {
                     <div>
                       <h3 className="font-bold text-lg text-slate-800">{interview.role}</h3>
                       <p className="text-sm text-slate-500 font-medium">
-                        Score: <span className="text-green-600 font-bold">{interview.overallScore?.toFixed(1) || "N/A"}/10</span> • {new Date(interview.createdAt).toLocaleDateString()}
+                        Score: <span className="text-green-600 font-bold">{formatScore(interview.overallScore)}</span> • {new Date(interview.createdAt).toLocaleDateString()}
                       </p>
                     </div>
                     <div className="flex gap-2">
@@ -103,13 +130,7 @@ export default function Dashboard() {
                       </button>
                     )}
                     <button 
-                      onClick={() => setSelectedFeedback({
-                        role: interview.role,
-                        score: interview.overallScore || 0,
-                        strengths: interview.responses[0]?.strengths || [],
-                        weaknesses: interview.responses[0]?.weaknesses || [],
-                        improved: interview.responses[0]?.improvedAnswer || "No detailed feedback available yet."
-                      })}
+                      onClick={() => setSelectedFeedback(interview)}
                       className="px-4 py-2 bg-white text-green-600 hover:bg-green-50 border border-green-200 rounded-lg text-sm font-bold shadow-sm"
                     >
                       View Feedback
@@ -121,38 +142,52 @@ export default function Dashboard() {
             </div>
           </section>
 
-          <ResumeUpload />
+          <JobDescription job={job} onChange={setJob} />
+
+          <ResumeUpload jobId={job?.id} />
         </div>
 
         <div className="space-y-8">
           <section className="bg-white border border-green-100 p-8 rounded-3xl shadow-[0_10px_30px_rgba(34,197,94,0.05)]">
             <h2 className="text-xl font-bold mb-6 text-slate-800">Weekly Progress</h2>
             <div className="h-40 flex items-end gap-2 justify-between">
-              {[40, 60, 45, 80, 55, 90, 75].map((h, i) => (
-                <div key={i} className="w-8 bg-green-500/80 rounded-t-lg hover:bg-green-400 transition-colors cursor-pointer" style={{ height: `${h}%` }}></div>
+              {week.map(({ label, average }) => (
+                <div
+                  key={label}
+                  title={average === null ? `${label}: no answers` : `${label}: average ${formatScore(average)}`}
+                  className={`w-8 rounded-t-lg transition-colors ${average === null ? "bg-slate-100" : "bg-green-500/80 hover:bg-green-400"}`}
+                  style={{ height: `${Math.max((average ?? 0) * 10, 2)}%` }}
+                />
               ))}
             </div>
-            <div className="flex justify-between mt-4 text-xs font-bold text-slate-400">
-              <span>Mon</span><span>Sun</span>
+            <div className="flex justify-between gap-2 mt-4 text-xs font-bold text-slate-400">
+              {week.map(({ label }) => <span key={label} className="w-8 text-center">{label}</span>)}
             </div>
+            <p className="mt-4 text-xs text-slate-500">
+              {week.some((day) => day.average !== null) ? "Average answer score per day, out of 10." : "No answers in the last seven days."}
+            </p>
           </section>
 
           <section className="bg-white border border-green-100 p-8 rounded-3xl shadow-[0_10px_30px_rgba(34,197,94,0.05)]">
             <h2 className="text-xl font-bold mb-6 text-slate-800">Skill Weaknesses</h2>
-            <ul className="space-y-4">
-              <li className="flex items-center gap-3">
-                <div className="w-full bg-slate-100 rounded-full h-3">
-                  <div className="bg-green-500 h-3 rounded-full" style={{ width: '45%' }}></div>
-                </div>
-                <span className="text-sm font-bold text-slate-600 w-24">System Design</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <div className="w-full bg-slate-100 rounded-full h-3">
-                  <div className="bg-green-300 h-3 rounded-full" style={{ width: '65%' }}></div>
-                </div>
-                <span className="text-sm font-bold text-slate-600 w-24">React Hooks</span>
-              </li>
-            </ul>
+            {weakTopics.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                {answers.length === 0 ? "Answer some questions to see where to improve." : "No weak topics in your latest answers."}
+              </p>
+            ) : (
+              <ul className="space-y-4">
+                {weakTopics.map(({ topic, score }) => (
+                  <li key={topic}>
+                    <div className="flex justify-between gap-3 text-sm font-bold text-slate-600 mb-1">
+                      <span>{topic}</span><span className="shrink-0">{formatScore(score)}</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-3">
+                      <div className="bg-green-500 h-3 rounded-full" style={{ width: `${score * 10}%` }}></div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
       </main>
@@ -160,41 +195,65 @@ export default function Dashboard() {
       {/* Feedback Modal */}
       {selectedFeedback && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-2xl rounded-3xl p-8 shadow-2xl border border-green-100 relative">
+          <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl p-8 shadow-2xl border border-green-100 relative">
             <button 
               onClick={() => setSelectedFeedback(null)}
+              aria-label="Close feedback"
               className="absolute top-6 right-6 w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 font-bold"
             >
               ✕
             </button>
             <h2 className="text-2xl font-bold mb-2">Feedback: {selectedFeedback.role}</h2>
             <div className="inline-block px-3 py-1 bg-green-100 text-green-700 font-bold rounded-lg mb-6">
-              Score: {selectedFeedback.score}/10
+              Score: {formatScore(selectedFeedback.overallScore)}
             </div>
             
             <div className="space-y-6">
-              <div>
-                <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-2"><span className="text-green-500">✓</span> Strengths</h3>
-                <ul className="list-disc pl-5 text-slate-600 space-y-1">
-                  {selectedFeedback.strengths.map((s, i) => <li key={i}>{s}</li>)}
-                </ul>
-              </div>
-              
-              <div>
-                <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-2"><span className="text-orange-500">⚠</span> Areas for Improvement</h3>
-                <ul className="list-disc pl-5 text-slate-600 space-y-1">
-                  {selectedFeedback.weaknesses.map((w, i) => <li key={i}>{w}</li>)}
-                </ul>
-              </div>
+              {selectedFeedback.report && (
+                <div className="space-y-4">
+                  <p className="text-sm text-slate-700 leading-relaxed">{selectedFeedback.report.summary}</p>
+                  <FeedbackList title="Strengths" icon="✓" color="text-green-500" items={selectedFeedback.report.strengths} />
+                  <FeedbackList title="Areas for Improvement" icon="⚠" color="text-orange-500" items={selectedFeedback.report.improvements} />
+                </div>
+              )}
 
-              <div className="bg-green-50 p-4 rounded-2xl border border-green-100">
-                <h3 className="font-bold text-green-800 mb-2">💡 How to Improve</h3>
-                <p className="text-sm text-green-700 leading-relaxed">{selectedFeedback.improved}</p>
-              </div>
+              {selectedFeedback.responses.length === 0 && (
+                <p className="text-sm text-slate-500">No answers have been evaluated in this interview yet.</p>
+              )}
+
+              {selectedFeedback.responses.map((answer) => (
+                <details key={answer.id} open={selectedFeedback.responses.length === 1} className="border border-green-100 rounded-2xl p-4">
+                  <summary className="cursor-pointer font-bold text-slate-800">
+                    {answer.isFollowUp && "Follow-up: "}{answer.question} <span className="text-green-600">({formatScore(answer.score)})</span>
+                  </summary>
+                  <div className="space-y-4 mt-4">
+                    <FeedbackList title="Strengths" icon="✓" color="text-green-500" items={answer.strengths} />
+                    <FeedbackList title="Areas for Improvement" icon="⚠" color="text-orange-500" items={answer.weaknesses} />
+                    {answer.improvedAnswer && (
+                      <div className="bg-green-50 p-4 rounded-2xl border border-green-100">
+                        <h3 className="font-bold text-green-800 mb-2">💡 How to Improve</h3>
+                        <p className="text-sm text-green-700 leading-relaxed">{answer.improvedAnswer}</p>
+                      </div>
+                    )}
+                  </div>
+                </details>
+              ))}
             </div>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function FeedbackList({ title, icon, color, items }: { title: string; icon: string; color: string; items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-2"><span className={color}>{icon}</span> {title}</h3>
+      <ul className="list-disc pl-5 text-slate-600 space-y-1">
+        {items.map((item, i) => <li key={i}>{item}</li>)}
+      </ul>
     </div>
   );
 }
