@@ -1,16 +1,23 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import { otpStore } from "@/lib/otpStore";
+import { z } from "zod";
+import { ApiError, errorResponse, parseJson } from "@/lib/api/errors";
+import { canSendOtp, createOtp, saveOtp } from "@/lib/otpStore";
+
+const body = z.object({ email: z.string().trim().toLowerCase().pipe(z.email()) });
 
 export async function POST(req: Request) {
   try {
-    const { email } = await req.json();
-    if (!email) return NextResponse.json({ error: "Email is required" }, { status: 400 });
+    const { email } = await parseJson(req, body);
+    if (!canSendOtp(email)) throw new ApiError(429, "Too many codes requested. Please try again in an hour.");
 
-    const otp = Math.floor(1000 + Math.random() * 9000).toString();
-    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 mins
+    const otp = createOtp();
 
-    otpStore.set(email, { code: otp, expiresAt });
+    if (process.env.OTP_DEV_LOG === "true" && process.env.NODE_ENV !== "production") {
+      console.log(`[development] Login code for ${email}: ${otp}`);
+      saveOtp(email, otp);
+      return NextResponse.json({ success: true, message: "Login code printed in the server console." });
+    }
 
     // Real Gmail SMTP transporter
     const transporter = nodemailer.createTransport({
@@ -42,13 +49,11 @@ export async function POST(req: Request) {
       `,
     });
 
-    console.log(`-----------------------------------------`);
-    console.log(`🔐 OTP sent to ${email}: ${otp}`);
-    console.log(`-----------------------------------------`);
+    // Saved only after sending, so a failed email leaves no usable code behind.
+    saveOtp(email, otp);
 
     return NextResponse.json({ success: true, message: "OTP sent to your Gmail!" });
   } catch (error) {
-    console.error("OTP Send Error:", error);
-    return NextResponse.json({ error: "Failed to send OTP. Check Gmail credentials." }, { status: 500 });
+    return errorResponse(error, "Failed to send OTP. Check Gmail credentials.");
   }
 }

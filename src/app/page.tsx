@@ -38,7 +38,7 @@ export default function Home() {
 
   const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (otp.length < 4) return;
+    if (otp.length < 6) return;
     setIsLoading(true);
 
     try {
@@ -114,11 +114,11 @@ export default function Home() {
               <input
                 type="text"
                 required
-                placeholder="Enter 4-digit code (e.g., 1234)"
+                placeholder="Enter 6-digit code (e.g., 123456)"
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500 transition-all bg-slate-50 tracking-widest text-center text-lg font-semibold"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
-                maxLength={4}
+                maxLength={6}
               />
               <button
                 type="submit"

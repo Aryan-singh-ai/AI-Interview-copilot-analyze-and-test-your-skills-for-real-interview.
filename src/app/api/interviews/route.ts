@@ -1,38 +1,36 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { errorResponse } from "@/lib/api/errors";
+import { requireUserId } from "@/lib/auth/session";
+import { hasCheckpoint } from "@/lib/interview/checkpointer";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const userId = cookieStore.get("user_id")?.value;
-
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const userId = await requireUserId();
 
     const interviews = await prisma.interview.findMany({
       where: { userId },
       include: {
-        responses: true,
+        responses: { orderBy: { position: "asc" } },
       },
       orderBy: {
         createdAt: "desc",
       },
     });
 
-    const parsedInterviews = interviews.map(interview => ({
+    const parsedInterviews = await Promise.all(interviews.map(async interview => ({
       ...interview,
+      canResume: interview.status === "IN_PROGRESS" && (await hasCheckpoint(interview.id)),
+      report: interview.report ? JSON.parse(interview.report) : null,
       responses: interview.responses.map(resp => ({
         ...resp,
         strengths: resp.strengths ? JSON.parse(resp.strengths) : [],
         weaknesses: resp.weaknesses ? JSON.parse(resp.weaknesses) : [],
       }))
-    }));
+    })));
 
     return NextResponse.json({ interviews: parsedInterviews });
   } catch (error) {
-    console.error("Get Interviews Error:", error);
-    return NextResponse.json({ error: "Failed to fetch interviews" }, { status: 500 });
+    return errorResponse(error, "Failed to fetch interviews");
   }
 }

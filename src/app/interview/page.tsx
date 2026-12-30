@@ -3,7 +3,7 @@
 import "regenerator-runtime/runtime";
 import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import SpeechRecognition, { useSpeechRecognition } from "react-speech-recognition";
 
 type Evaluation = {
@@ -13,15 +13,40 @@ type Evaluation = {
   improvedAnswer: string;
 };
 
+type Report = {
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  overallScore: number | null;
+  questionsAnswered: number;
+};
+
+type Source = { documentType: string; section: string };
+type Question = { question: string; hints: string[]; isFollowUp: boolean; questionNumber: number; sources?: Source[] };
+
+const describeSources = (sources: Source[]) =>
+  [...new Set(sources.map((s) => `${s.documentType === "RESUME" ? "Resume" : "Job description"}${s.section ? ` (${s.section})` : ""}`))].join(", ");
+
+type Snapshot = {
+  phase: "NEEDS_QUESTION" | "AWAITING_ANSWER" | "EVALUATION_FAILED" | "AWAITING_NEXT" | "COMPLETED";
+  turns: { question: string; isFollowUp: boolean; answer: string | null; evaluation: Evaluation | null }[];
+  question: Question | null;
+  pendingAnswer: string | null;
+  report: Report | null;
+};
+
 type Message = {
   role: "ai" | "user";
   text: string;
 };
 
 function InterviewRoom() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const ROLE = searchParams.get("role") || "Software Engineer";
   const EXPERIENCE = searchParams.get("experience") || "2";
+  const RESUME_ID = searchParams.get("resume");
+  const JOB_ID = searchParams.get("job");
   const DIFFICULTY = "medium";
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -34,6 +59,11 @@ function InterviewRoom() {
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [questionCount, setQuestionCount] = useState(0);
   const [timer, setTimer] = useState(0);
+  const [isFollowUp, setIsFollowUp] = useState(false);
+  const [sources, setSources] = useState<Source[]>([]);
+  const [report, setReport] = useState<Report | null>(null);
+  const [failure, setFailure] = useState<{ message: string; retry: () => void } | null>(null);
+  const startedRef = useRef(false);
   const transcriptRef = useRef("");
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -56,9 +86,10 @@ function InterviewRoom() {
 
   // Interview timer
   useEffect(() => {
+    if (report) return;
     const interval = setInterval(() => setTimer((t) => t + 1), 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [report]);
 
   const formatTime = (s: number) => {
     const m = Math.floor(s / 60);
@@ -82,55 +113,152 @@ function InterviewRoom() {
     window.speechSynthesis.speak(utterance);
   };
 
-  // Fetch a new AI question
-  const fetchQuestion = async () => {
+  // Sends a POST with a body, or a GET without one.
+  const request = async (path: string, body?: object) => {
+    const res = await fetch(path, body && {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.status === 401) router.push("/");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data;
+  };
+
+  const showQuestion = (q: Question) => {
+    setCurrentQuestion(q.question);
+    setHints(q.hints);
+    setIsFollowUp(q.isFollowUp);
+    setSources(q.sources ?? []);
+    setQuestionCount(q.questionNumber);
+  };
+
+  const showReport = (finalReport: Report) => {
+    setReport(finalReport);
+    setCurrentQuestion("");
+    setHints([]);
+    setEvaluation(null);
+  };
+
+  // Fetch the next question, or the final report. `skip` moves past an unanswered question.
+  const fetchQuestion = async (id: string, skip: boolean) => {
     setIsLoadingQuestion(true);
+    setFailure(null);
     setEvaluation(null);
     SpeechRecognition.stopListening();
     resetTranscript();
 
     try {
-      const res = await fetch("/api/interview/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: ROLE, experience: EXPERIENCE, difficulty: DIFFICULTY }),
-      });
-      const data = await res.json();
-      const q: string = data.question || "Tell me about yourself.";
-      const h: string[] = data.hints || [];
+      const data = await request("/api/interview/generate", { interviewId: id, skip });
+      if (data.state === "COMPLETED") {
+        showReport(data.report);
+        speak(`The interview is complete. ${data.report.summary}`);
+        return;
+      }
 
-      setCurrentQuestion(q);
-      setHints(h);
-      setQuestionCount((c) => c + 1);
+      const q: string = data.question;
+      showQuestion(data);
       setMessages((prev) => [...prev, { role: "ai", text: q }]);
 
       // Speak the question out loud
-      speak(`Question ${questionCount + 1}. ${q}`);
+      speak(data.isFollowUp ? `A follow-up. ${q}` : `Question ${data.questionNumber}. ${q}`);
     } catch (e) {
-      console.error(e);
+      setFailure({ message: (e as Error).message, retry: () => fetchQuestion(id, false) });
     } finally {
       setIsLoadingQuestion(false);
     }
   };
 
-  // Load first question and start interview on mount
-  useEffect(() => {
-    const startInterview = async () => {
-      try {
-        const res = await fetch("/api/interview/start", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ role: ROLE, difficulty: DIFFICULTY }),
-        });
-        const data = await res.json();
-        if (data.interviewId) setInterviewId(data.interviewId);
-      } catch (e) {
-        console.error("Failed to start interview persistence:", e);
-      }
-    };
+  const nextQuestion = () => {
+    if (interviewId) fetchQuestion(interviewId, evaluation === null);
+  };
 
-    startInterview();
-    fetchQuestion();
+  const startInterview = async () => {
+    setFailure(null);
+    try {
+      const data = await request("/api/interview/start", {
+        role: ROLE,
+        difficulty: DIFFICULTY,
+        experience: EXPERIENCE,
+        resumeId: RESUME_ID,
+        jobId: JOB_ID,
+      });
+      setInterviewId(data.interviewId);
+
+      // Keep the interview in the address, so a refresh resumes it.
+      const params = new URLSearchParams(window.location.search);
+      params.set("interview", data.interviewId);
+      window.history.replaceState(null, "", `?${params}`);
+      await fetchQuestion(data.interviewId, false);
+    } catch (e) {
+      setFailure({ message: (e as Error).message, retry: startInterview });
+    }
+  };
+
+  // Show a saved interview again and carry on from where it stopped.
+  const resumeInterview = async (id: string) => {
+    setFailure(null);
+    setIsLoadingQuestion(true);
+    let saved: Snapshot;
+    try {
+      saved = await request(`/api/interview/${encodeURIComponent(id)}`);
+    } catch (e) {
+      setFailure({ message: (e as Error).message, retry: () => resumeInterview(id) });
+      return;
+    } finally {
+      setIsLoadingQuestion(false);
+    }
+
+    setInterviewId(id);
+    const history: Message[] = saved.turns.flatMap((turn) => [
+      { role: "ai" as const, text: turn.question },
+      ...(turn.answer ? [{ role: "user" as const, text: turn.answer }] : []),
+    ]);
+    if (saved.question) history.push({ role: "ai", text: saved.question.question });
+    if (saved.pendingAnswer) history.push({ role: "user", text: saved.pendingAnswer });
+    setMessages(history);
+
+    if (saved.report) return showReport(saved.report);
+    if (saved.phase === "NEEDS_QUESTION") return fetchQuestion(id, false);
+
+    if (saved.question) {
+      showQuestion(saved.question);
+      const answer = saved.pendingAnswer;
+      if (answer) setFailure({ message: "Your last answer has not been evaluated yet.", retry: () => evaluate(answer, id) });
+      else speak(`Welcome back. ${saved.question.question}`);
+      return;
+    }
+
+    const last = saved.turns[saved.turns.length - 1];
+    showQuestion({ question: last.question, hints: [], isFollowUp: last.isFollowUp, questionNumber: saved.turns.length });
+    setEvaluation(last.evaluation);
+  };
+
+  const finishInterview = async () => {
+    if (!interviewId) return;
+    setIsLoadingQuestion(true);
+    setFailure(null);
+    SpeechRecognition.stopListening();
+    window.speechSynthesis.cancel();
+    try {
+      const data = await request(`/api/interview/${encodeURIComponent(interviewId)}/complete`, {});
+      showReport(data.report);
+    } catch (e) {
+      setFailure({ message: (e as Error).message, retry: finishInterview });
+    } finally {
+      setIsLoadingQuestion(false);
+    }
+  };
+
+  // Start or resume the interview once. React runs effects twice in development.
+  useEffect(() => {
+    if (!startedRef.current) {
+      startedRef.current = true;
+      const savedId = searchParams.get("interview");
+      if (savedId) resumeInterview(savedId);
+      else startInterview();
+    }
     return () => {
       SpeechRecognition.stopListening();
       window.speechSynthesis.cancel();
@@ -148,22 +276,22 @@ function InterviewRoom() {
   };
 
   // Submit answer to AI for evaluation
-  const submitAnswer = async () => {
+  const submitAnswer = () => {
     const answer = transcriptRef.current.trim();
     if (!answer) return;
 
     SpeechRecognition.stopListening();
-    setIsEvaluating(true);
     setMessages((prev) => [...prev, { role: "user", text: answer }]);
     resetTranscript();
+    evaluate(answer);
+  };
+
+  const evaluate = async (answer: string, id = interviewId) => {
+    setIsEvaluating(true);
+    setFailure(null);
 
     try {
-      const res = await fetch("/api/interview/evaluate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: currentQuestion, answer, role: ROLE, interviewId }),
-      });
-      const data: Evaluation = await res.json();
+      const data: Evaluation = await request("/api/interview/evaluate", { interviewId: id, answer });
       setEvaluation(data);
 
       // Dynamic response based on score
@@ -187,7 +315,7 @@ function InterviewRoom() {
          Click next question when you are ready to continue.`
       );
     } catch (e) {
-      console.error(e);
+      setFailure({ message: (e as Error).message, retry: () => evaluate(answer, id) });
     } finally {
       setIsEvaluating(false);
     }
@@ -211,9 +339,23 @@ function InterviewRoom() {
           <span className="text-xs bg-green-100 text-green-700 font-bold px-3 py-1 rounded-full">
             Q{questionCount}
           </span>
+          {isFollowUp && !report && (
+            <span className="text-xs bg-orange-100 text-orange-700 font-bold px-3 py-1 rounded-full">Follow-up</span>
+          )}
         </div>
-        <div className="text-green-700 font-bold font-mono bg-green-50 px-4 py-2 rounded-full border border-green-200">
-          {formatTime(timer)}
+        <div className="flex items-center gap-4">
+          {interviewId && !report && (
+            <button
+              onClick={finishInterview}
+              disabled={isLoadingQuestion || isEvaluating}
+              className="text-slate-500 hover:text-green-600 disabled:opacity-50 transition-colors font-medium"
+            >
+              Finish &amp; Get Report
+            </button>
+          )}
+          <div className="text-green-700 font-bold font-mono bg-green-50 px-4 py-2 rounded-full border border-green-200">
+            {formatTime(timer)}
+          </div>
         </div>
       </header>
 
@@ -221,7 +363,7 @@ function InterviewRoom() {
         {/* Center - Avatar + Controls */}
         <div className="flex-1 flex flex-col p-6 gap-4 overflow-y-auto bg-slate-50/50">
           {/* AI Avatar */}
-          <div className="bg-white border border-green-100 rounded-3xl p-8 flex flex-col items-center justify-center shadow-[0_10px_40px_rgba(34,197,94,0.08)] relative overflow-hidden">
+          <div className="shrink-0 bg-white border border-green-100 rounded-3xl p-8 flex flex-col items-center justify-center shadow-[0_10px_40px_rgba(34,197,94,0.08)] relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-b from-green-50/50 to-transparent pointer-events-none" />
 
             <div className="w-28 h-28 bg-green-50 rounded-full border-4 border-green-200 flex items-center justify-center relative shadow-lg mb-4 z-10">
@@ -235,18 +377,68 @@ function InterviewRoom() {
               <p className="text-slate-500 font-medium z-10 animate-pulse">Generating next question...</p>
             ) : (
               <p className="text-lg text-center max-w-2xl text-slate-700 font-medium z-10 leading-relaxed">
-                "{currentQuestion}"
+                {report ? "Interview complete" : currentQuestion && <>&ldquo;{currentQuestion}&rdquo;</>}
               </p>
+            )}
+
+            {!isLoadingQuestion && currentQuestion && sources.length > 0 && (
+              <p className="z-10 mt-3 text-xs text-slate-500 text-center">Passages used: {describeSources(sources)}</p>
             )}
 
             <button
               onClick={() => speak(currentQuestion)}
-              disabled={isSpeaking || isLoadingQuestion}
+              disabled={isSpeaking || isLoadingQuestion || !currentQuestion}
               className="z-10 mt-4 px-5 py-2 bg-green-100 hover:bg-green-200 disabled:opacity-50 text-green-700 rounded-full font-bold flex items-center gap-2 transition-colors border border-green-200 text-sm"
             >
               🔊 {isSpeaking ? "Speaking..." : "Repeat Question"}
             </button>
           </div>
+
+          {failure && (
+            <div role="alert" className="bg-white border border-red-200 rounded-3xl p-5 flex items-center justify-between gap-4 shadow-sm">
+              <p className="text-sm text-red-600 font-medium">{failure.message}</p>
+              <button
+                onClick={failure.retry}
+                className="px-5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-sm shrink-0"
+              >
+                Try Again
+              </button>
+            </div>
+          )}
+
+          {/* Final Report */}
+          {report && (
+            <div className="bg-white border border-green-200 rounded-3xl p-6 shadow-[0_10px_30px_rgba(34,197,94,0.1)] space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-slate-800">Final Report</h3>
+                {report.overallScore !== null && (
+                  <span className={`text-4xl font-black ${scoreColor(report.overallScore)}`}>
+                    {report.overallScore}<span className="text-base text-slate-400 font-bold">/10</span>
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-slate-700 leading-relaxed">{report.summary}</p>
+              {[
+                { title: "✅ Strengths", color: "text-green-600", items: report.strengths },
+                { title: "⚠ Areas to Improve", color: "text-orange-500", items: report.improvements },
+              ].filter((section) => section.items.length > 0).map((section) => (
+                <div key={section.title}>
+                  <p className={`text-xs font-bold uppercase tracking-wider mb-2 ${section.color}`}>{section.title}</p>
+                  <ul className="space-y-1">
+                    {section.items.map((item, i) => (
+                      <li key={i} className="text-sm text-slate-700 flex gap-2"><span className={section.color}>•</span>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <Link
+                href="/dashboard"
+                className="block text-center w-full py-3 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-bold transition-all shadow-[0_8px_20px_rgba(34,197,94,0.2)]"
+              >
+                Back to Dashboard
+              </Link>
+            </div>
+          )}
 
           {/* Mic Controls + Submit */}
           <div className="bg-white border border-green-100 rounded-3xl p-6 flex flex-col items-center gap-4 shadow-sm">
@@ -257,7 +449,7 @@ function InterviewRoom() {
             <div className="flex items-center gap-6">
               <button
                 onClick={toggleRecording}
-                disabled={isLoadingQuestion || isEvaluating}
+                disabled={isLoadingQuestion || isEvaluating || !currentQuestion || evaluation !== null}
                 className={`w-16 h-16 rounded-full flex items-center justify-center transition-all shadow-xl border-4 disabled:opacity-40 ${
                   listening
                     ? "bg-red-500 hover:bg-red-600 border-red-200 animate-pulse text-white"
@@ -269,7 +461,7 @@ function InterviewRoom() {
 
               <button
                 onClick={submitAnswer}
-                disabled={!transcript || isEvaluating || isLoadingQuestion}
+                disabled={!transcript || isEvaluating || isLoadingQuestion || !currentQuestion || evaluation !== null}
                 className="px-8 py-3 bg-green-600 hover:bg-green-700 disabled:opacity-40 text-white rounded-2xl font-bold transition-all shadow-[0_8px_20px_rgba(34,197,94,0.25)] flex items-center gap-2"
               >
                 {isEvaluating ? (
@@ -280,8 +472,8 @@ function InterviewRoom() {
               </button>
 
               <button
-                onClick={fetchQuestion}
-                disabled={isLoadingQuestion || isEvaluating}
+                onClick={nextQuestion}
+                disabled={isLoadingQuestion || isEvaluating || !currentQuestion}
                 className="px-6 py-3 bg-white hover:bg-green-50 disabled:opacity-40 text-green-700 border border-green-200 rounded-2xl font-bold transition-all shadow-sm text-sm"
               >
                 ⏭ Next Question
@@ -340,7 +532,7 @@ function InterviewRoom() {
               </div>
 
               <button
-                onClick={fetchQuestion}
+                onClick={nextQuestion}
                 className="w-full py-3 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-bold transition-all shadow-[0_8px_20px_rgba(34,197,94,0.2)]"
               >
                 Next Question →

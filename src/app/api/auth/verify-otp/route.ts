@@ -1,62 +1,57 @@
 import { NextResponse } from "next/server";
-import { otpStore } from "@/lib/otpStore";
+import { z } from "zod";
+import { errorResponse, parseJson } from "@/lib/api/errors";
+import { createSessionToken, SESSION_COOKIE, SESSION_SECONDS } from "@/lib/auth/session";
+import { verifyOtp } from "@/lib/otpStore";
+import { prisma } from "@/lib/prisma";
+
+const body = z.object({ email: z.string().trim(), otp: z.string().trim() });
+
+const FAILURES = {
+  missing: { status: 400, error: "No OTP found for this email" },
+  expired: { status: 400, error: "OTP has expired" },
+  invalid: { status: 400, error: "Invalid OTP" },
+  locked: { status: 429, error: "Too many wrong attempts. Please request a new code." },
+};
 
 export async function POST(req: Request) {
   try {
-    const { email, otp } = await req.json();
+    const { email: typedEmail, otp } = await parseJson(req, body);
+    const email = typedEmail.toLowerCase();
 
-    if (!email || !otp) {
-      return NextResponse.json({ error: "Email and OTP are required" }, { status: 400 });
+    const result = verifyOtp(email, otp);
+    if (result !== "ok") {
+      const { status, error } = FAILURES[result];
+      return NextResponse.json({ error }, { status });
     }
 
-    const storedData = otpStore.get(email);
-
-    if (!storedData) {
-      return NextResponse.json({ error: "No OTP found for this email" }, { status: 400 });
-    }
-
-    if (Date.now() > storedData.expiresAt) {
-      otpStore.delete(email);
-      return NextResponse.json({ error: "OTP has expired" }, { status: 400 });
-    }
-
-    if (storedData.code === otp) {
-      // Clear the OTP
-      otpStore.delete(email);
-      
-      // Upsert user in database
-      const { prisma } = await import("@/lib/prisma");
-      const user = await prisma.user.upsert({
+    // Accounts created before addresses were lowercased are matched as typed.
+    const user =
+      (await prisma.user.findUnique({ where: { email: typedEmail } })) ??
+      (await prisma.user.upsert({
         where: { email },
         update: {},
         create: {
           email,
           clerkId: `otp_${email}`, // Placeholder since we bypassed Clerk
-          name: email.split('@')[0],
+          name: email.split("@")[0],
         },
-      });
+      }));
 
-      const response = NextResponse.json({ 
-        success: true, 
-        message: "OTP verified successfully",
-        user: { id: user.id, email: user.email }
-      });
-
-      // Set a simple cookie for "session"
-      response.cookies.set("user_id", user.id, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 7, // 1 week
-        path: "/",
-      });
-
-      return response;
-    } else {
-      return NextResponse.json({ error: "Invalid OTP" }, { status: 400 });
-    }
+    const response = NextResponse.json({
+      success: true,
+      message: "OTP verified successfully",
+      user: { id: user.id, email: user.email },
+    });
+    response.cookies.set(SESSION_COOKIE, createSessionToken(user.id), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: SESSION_SECONDS,
+      path: "/",
+    });
+    return response;
   } catch (error) {
-    console.error("OTP Verify Error:", error);
-    return NextResponse.json({ error: "Failed to verify OTP" }, { status: 500 });
+    return errorResponse(error, "Failed to verify OTP");
   }
 }

@@ -8,9 +8,10 @@ type ResumeAnalysis = {
   experienceYears: string;
   experienceLevel: string;
   profileSummary: string;
+  document?: { id: string; status: string; error: string | null } | null;
 };
 
-export default function ResumeUpload() {
+export default function ResumeUpload({ jobId }: { jobId?: string }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -42,15 +43,18 @@ export default function ResumeUpload() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to analyze resume");
       setAnalysis(data);
-    } catch (err: any) {
-      setError(err.message || "Something went wrong");
+    } catch (err) {
+      setError((err as Error).message || "Something went wrong");
     } finally {
       setUploading(false);
     }
   };
 
   const startInterview = (role: string, experience: string) => {
-    router.push(`/interview?role=${encodeURIComponent(role)}&experience=${encodeURIComponent(experience)}`);
+    const params = new URLSearchParams({ role, experience });
+    if (analysis?.document?.status === "READY") params.set("resume", analysis.document.id);
+    if (jobId) params.set("job", jobId);
+    router.push(`/interview?${params}`);
   };
 
   return (
@@ -123,6 +127,12 @@ export default function ResumeUpload() {
               </div>
             </div>
           </div>
+
+          {analysis.document?.status === "FAILED" && (
+            <p className="text-sm text-orange-600 font-medium">
+              Your resume could not be indexed, so questions will not use its details. {analysis.document.error}
+            </p>
+          )}
 
           {/* Detected Roles */}
           <div>

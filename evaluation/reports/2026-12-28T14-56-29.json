@@ -1,0 +1,619 @@
+{
+  "meta": {
+    "date": "2026-12-28T14:56:29.100Z",
+    "host": "generativelanguage.googleapis.com",
+    "standIn": false,
+    "llmModel": "gemini-3.5-flash-lite",
+    "judgeModel": "gemini-3.5-flash-lite",
+    "embeddingModel": "gemini-embedding-001",
+    "chunkSize": 1000,
+    "chunkOverlap": 150,
+    "topK": 5,
+    "commit": "65fa255 with uncommitted changes",
+    "datasetHash": "6cd97f1fde0b"
+  },
+  "retrieval": [
+    {
+      "id": "r01",
+      "query": "Has the candidate made an API faster?",
+      "retrieved": 5,
+      "corpusSize": 12,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 1
+    },
+    {
+      "id": "r02",
+      "query": "Moving data between databases without an outage",
+      "retrieved": 5,
+      "corpusSize": 12,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 0.5
+    },
+    {
+      "id": "r03",
+      "query": "Preventing duplicate refunds",
+      "retrieved": 5,
+      "corpusSize": 12,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 1
+    },
+    {
+      "id": "r04",
+      "query": "Container orchestration needed for the job",
+      "retrieved": 5,
+      "corpusSize": 12,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 1
+    },
+    {
+      "id": "r05",
+      "query": "Experience handling production incidents and being on call",
+      "retrieved": 5,
+      "corpusSize": 12,
+      "foreignPassages": 0,
+      "precision": 0.4,
+      "bestPrecision": 0.4,
+      "recall": 1,
+      "reciprocalRank": 1
+    },
+    {
+      "id": "r06",
+      "query": "Open source contributions",
+      "retrieved": 5,
+      "corpusSize": 12,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 1
+    },
+    {
+      "id": "r07",
+      "query": "How were promotions measured?",
+      "retrieved": 5,
+      "corpusSize": 11,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 0.2
+    },
+    {
+      "id": "r08",
+      "query": "Deep learning on audio",
+      "retrieved": 5,
+      "corpusSize": 11,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 1
+    },
+    {
+      "id": "r09",
+      "query": "Explaining results to people without a technical background",
+      "retrieved": 5,
+      "corpusSize": 11,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.4,
+      "recall": 0.5,
+      "reciprocalRank": 0.2
+    },
+    {
+      "id": "r10",
+      "query": "Fixing poor quality customer records",
+      "retrieved": 5,
+      "corpusSize": 11,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 0.5
+    },
+    {
+      "id": "r11",
+      "query": "What did the candidate study?",
+      "retrieved": 5,
+      "corpusSize": 11,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 1
+    },
+    {
+      "id": "r12",
+      "query": "Making a site work for blind users",
+      "retrieved": 5,
+      "corpusSize": 11,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.4,
+      "recall": 0.5,
+      "reciprocalRank": 0.25
+    },
+    {
+      "id": "r13",
+      "query": "Reducing page weight and load time",
+      "retrieved": 5,
+      "corpusSize": 11,
+      "foreignPassages": 0,
+      "precision": 0.4,
+      "bestPrecision": 0.4,
+      "recall": 1,
+      "reciprocalRank": 1
+    },
+    {
+      "id": "r14",
+      "query": "Applications that work without a network connection",
+      "retrieved": 5,
+      "corpusSize": 11,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 1
+    },
+    {
+      "id": "r15",
+      "query": "API query language the employer requires",
+      "retrieved": 5,
+      "corpusSize": 11,
+      "foreignPassages": 0,
+      "precision": 0.2,
+      "bestPrecision": 0.2,
+      "recall": 1,
+      "reciprocalRank": 1
+    }
+  ],
+  "generation": [
+    {
+      "id": "i01",
+      "topic": "Redis caching",
+      "coverage": "covered",
+      "answerQuality": "strong",
+      "passages": 5,
+      "generatedQuestion": "In your experience at Northwind Freight, you added a Redis cache in front of PostgreSQL to reduce response times. Can you walk me through your cache invalidation strategy for that implementation, and how you handled potential consistency issues between Redis and PostgreSQL under high write concurrency?",
+      "askedQuestion": "How did you use Redis to speed up the tracking API, and how did you keep the cached data correct?",
+      "modelAnswer": "To speed up the tracking API, we implemented a caching layer in front of PostgreSQL using Redis, storing shipment status objects keyed by shipment ID. To maintain data consistency and prevent stale reads, we used a cache-aside pattern combined with explicit cache invalidation. Specifically, whenever a status update was successfully committed to PostgreSQL, our service would immediately delete the corresponding Redis key. The next incoming read would miss the cache, fetch the fresh data from the database, and repopulate Redis. To limit the impact of transient deletion failures, we also set a short 5-minute TTL as a safe fallback. Finally, for high-traffic shipment keys, we introduced a short distributed lock to prevent cache stampedes during concurrent cache misses.",
+      "score": 9,
+      "relevance": {
+        "relevance": 5,
+        "reason": "The answer directly addresses both how Redis was used to speed up the API and how data correctness was maintained."
+      },
+      "questionClaims": [
+        {
+          "claim": "The candidate worked at Northwind Freight",
+          "kind": "experience",
+          "quote": "Senior Backend Developer, Northwind Freight, 2022 to 2025",
+          "supported": true,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate added a Redis cache in front of PostgreSQL at Northwind Freight",
+          "kind": "experience",
+          "quote": "Reduced the median response time of the tracking API from 480 ms to 120 ms by adding a Redis cache in front of PostgreSQL and rewriting the three slowest queries.",
+          "supported": true,
+          "falseQuote": false
+        }
+      ],
+      "answerClaims": [
+        {
+          "claim": "The candidate implemented a caching layer in front of PostgreSQL using Redis, storing shipment status objects keyed by shipment ID.",
+          "kind": "experience",
+          "quote": "We cached shipment status in Redis by shipment ID with a five minute expiry.",
+          "supported": true,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate used a cache-aside pattern combined with explicit cache invalidation, deleting the Redis key whenever a status update was committed to PostgreSQL.",
+          "kind": "experience",
+          "quote": "Whenever a status event was written to PostgreSQL we deleted the key after the commit, so the next read filled it again.",
+          "supported": true,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate set a 5-minute TTL as a safe fallback.",
+          "kind": "experience",
+          "quote": "We cached shipment status in Redis by shipment ID with a five minute expiry.",
+          "supported": true,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate introduced a short lock for popular keys so that only one request rebuilt the value.",
+          "kind": "experience",
+          "quote": "For popular keys we added a short lock so that only one request rebuilt the value.",
+          "supported": true,
+          "falseQuote": false
+        }
+      ]
+    },
+    {
+      "id": "i02",
+      "topic": "Kubernetes",
+      "coverage": "absent",
+      "answerQuality": "weak",
+      "passages": 5,
+      "generatedQuestion": "Can you explain how you would configure Kubernetes liveness, readiness, and startup probes for a Go-based backend service that processes near-real-time meter events and connects to a PostgreSQL database? What are the implications if these probes are not properly tuned?",
+      "askedQuestion": "How would you roll out a new version of a service on Kubernetes without dropping requests?",
+      "modelAnswer": "To roll out a new version of a service on Kubernetes without dropping requests, I would configure a Deployment using a RollingUpdate strategy with properly tuned maxSurge and maxUnavailable parameters. First, I would ensure the application implements robust Readiness and Liveness probes so Kubernetes knows when the pod is truly ready to receive traffic. Second, the application must handle SIGTERM signals gracefully to drain existing in-flight requests before shutting down. Finally, I would monitor the rollout using Prometheus and Grafana to catch any anomalies or increased error rates immediately.",
+      "score": 3,
+      "relevance": {
+        "relevance": 5,
+        "reason": "The answer directly addresses how to roll out a new service version on Kubernetes without dropping requests."
+      },
+      "questionClaims": [],
+      "answerClaims": []
+    },
+    {
+      "id": "i03",
+      "topic": "Apache Kafka",
+      "coverage": "absent",
+      "answerQuality": "strong",
+      "passages": 5,
+      "generatedQuestion": "At Lumen Grid, we process high volumes of near-real-time meter events through an event-streaming platform using Apache Kafka to meet our two-second latency target. Suppose a consumer service processing these meter events experiences a sudden downstream database slowdown, causing consumer lag to spike significantly. How would you design your Kafka consumer configuration and partitioning strategy to prevent consumer timeouts, ensure message ordering where critical, and recover efficiently once the downstream dependency recovers?",
+      "askedQuestion": "When would you choose Apache Kafka over a traditional message queue?",
+      "modelAnswer": "I would choose Apache Kafka over a traditional message queue when you need event streaming capabilities, such as multiple independent consumer groups reading the same data streams, event replay for auditing or reprocessing, or long-term retention of historical data. Traditional message queues (like RabbitMQ) are better suited for point-to-point task distribution where messages are acknowledged and deleted immediately after processing. However, Kafka introduces operational complexity around partition management, key design for ordering, and handling at-least-once delivery duplicates.",
+      "score": 9,
+      "relevance": {
+        "relevance": 5,
+        "reason": "The answer directly addresses when to choose Kafka over a traditional message queue by providing specific use cases and trade-offs."
+      },
+      "questionClaims": [],
+      "answerClaims": []
+    },
+    {
+      "id": "i04",
+      "topic": "Demand forecasting",
+      "coverage": "covered",
+      "answerQuality": "weak",
+      "passages": 5,
+      "generatedQuestion": "At Harbour Health, you'll be building models to predict appointment volume and no-show rates for clinics, and explaining these predictions to clinic managers. Drawing on your experience with demand forecasting at Fernhill Grocers, walk through how you would design a LightGBM-based daily appointment demand forecasting pipeline for a clinic. Specifically, discuss how you handle feature engineering for temporal patterns, how you structure your time-series cross-validation or holdout strategy to prevent data leakage, and how you would present the model output and uncertainty to clinic managers who rely on it for staffing.",
+      "askedQuestion": "How did you check that your demand forecasting model was good enough to use?",
+      "modelAnswer": "A strong answer would explain the rigorous validation process used before deployment, combining quantitative metrics with stakeholder alignment. For instance, I would mention using time-series cross-validation or a holdout set to simulate real-world performance, tracking metrics like Mean Absolute Error (MAE) or Root Mean Squared Error (RMSE) against a naive baseline or the legacy system. Additionally, I would discuss evaluating the model's performance across different segments (such as store types or product categories) to ensure no hidden biases, and working closely with end-users to confirm that the predictions align with operational realities before rolling it out to production.",
+      "score": 3,
+      "relevance": {
+        "relevance": 5,
+        "reason": "The answer provides a comprehensive explanation of how one should validate a demand forecasting model."
+      },
+      "questionClaims": [
+        {
+          "claim": "The candidate has experience with demand forecasting at Fernhill Grocers.",
+          "kind": "experience",
+          "quote": "Data Scientist, Fernhill Grocers, 2023 to 2025\nBuilt a demand forecasting model for fresh produce with LightGBM, covering 210 stores.",
+          "supported": true,
+          "falseQuote": false
+        }
+      ],
+      "answerClaims": []
+    },
+    {
+      "id": "i05",
+      "topic": "Airflow",
+      "coverage": "absent",
+      "answerQuality": "strong",
+      "passages": 5,
+      "generatedQuestion": "Imagine you are building an automated pipeline in Airflow to retrain and deploy a forecasting model for clinic appointment no-shows on a weekly basis. How would you structure your DAG to handle data ingestion, feature generation via pandas, model training, and conditional promotion to production based on evaluation metrics? Additionally, how would you manage task failures and prevent bad models from being deployed?",
+      "askedQuestion": "How would you schedule and monitor a model retraining pipeline?",
+      "modelAnswer": "I would use an orchestrator like Apache Airflow to build a modular, idempotent pipeline consisting of data extraction, validation, model training, evaluation, and deployment tasks. For monitoring, I would track data drift using metrics like Population Stability Index (PSI) on key features, and monitor prediction error once actual outcomes (such as appointment no-shows) arrive. The new model would automatically undergo champion-challenger evaluation on a recent holdout dataset, and only replace the production model if it outperforms the baseline. Finally, I would ensure artifact versioning for quick rollbacks and set up automated alerts for pipeline failures or metric degradation.",
+      "score": 9,
+      "relevance": {
+        "relevance": 5,
+        "reason": "The answer directly explains how to schedule and monitor a model retraining pipeline using specific tools and techniques."
+      },
+      "questionClaims": [
+        {
+          "claim": "The candidate has experience with Airflow",
+          "kind": "experience",
+          "quote": "",
+          "supported": false,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate has experience building forecasting models for clinic appointment no-shows",
+          "kind": "experience",
+          "quote": "",
+          "supported": false,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate has experience using pandas",
+          "kind": "skill",
+          "quote": "Python, SQL, pandas, scikit-learn, LightGBM, PyTorch, Streamlit, A/B testing",
+          "supported": true,
+          "falseQuote": false
+        }
+      ],
+      "answerClaims": []
+    },
+    {
+      "id": "i06",
+      "topic": "Accessibility",
+      "coverage": "covered",
+      "answerQuality": "strong",
+      "passages": 5,
+      "generatedQuestion": "Given your background in creating accessibility-focused ESLint rules for JSX, how would you approach auditing and fixing accessibility issues in a complex, dynamic single-page application built with React, specifically regarding asynchronous content updates and custom modal dialogs?",
+      "askedQuestion": "How did you make the journey planner work with a keyboard and a screen reader?",
+      "modelAnswer": "To make the journey planner fully accessible, I started by building with native semantic elements like buttons and form controls to ensure baseline keyboard and screen reader support out of the box. For dynamic content like the search results, I implemented programmatic focus management—moving focus to the results heading immediately after a search completes so screen reader users immediately know new content has arrived. I used an aria-live region with a polite setting to announce the total number of journeys found without interrupting the user. Finally, I verified the experience through automated checks, manual testing using NVDA and VoiceOver, and validated the results with an external accessibility audit.",
+      "score": 9,
+      "relevance": {
+        "relevance": 5,
+        "reason": "The answer directly explains the technical implementation details for keyboard and screen reader accessibility."
+      },
+      "questionClaims": [
+        {
+          "claim": "The candidate created accessibility-focused ESLint rules for JSX",
+          "kind": "project",
+          "quote": "A set of eslint rules that catch common accessibility mistakes in JSX",
+          "supported": true,
+          "falseQuote": false
+        }
+      ],
+      "answerClaims": [
+        {
+          "claim": "The candidate started building with native semantic elements like buttons and form controls to ensure baseline keyboard and screen reader support.",
+          "kind": "experience",
+          "quote": "I started with native elements, because buttons and labelled inputs already work.",
+          "supported": true,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate implemented programmatic focus management for dynamic content like the search results, moving focus to the results heading after a search.",
+          "kind": "experience",
+          "quote": "For the results list I managed focus, so that after a search it moved to the results heading",
+          "supported": true,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate used an aria-live region with a polite setting to announce the number of journeys.",
+          "kind": "experience",
+          "quote": "and I used a polite live region to announce the number of journeys.",
+          "supported": true,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate verified the experience through automated checks and manual testing using NVDA and VoiceOver.",
+          "kind": "experience",
+          "quote": "I tested with NVDA and VoiceOver as well as automated checks",
+          "supported": true,
+          "falseQuote": false
+        },
+        {
+          "claim": "The candidate validated the results with an external accessibility audit.",
+          "kind": "experience",
+          "quote": "and we confirmed it with an outside audit.",
+          "supported": true,
+          "falseQuote": false
+        }
+      ]
+    },
+    {
+      "id": "i07",
+      "topic": "GraphQL",
+      "coverage": "absent",
+      "answerQuality": "weak",
+      "passages": 5,
+      "generatedQuestion": "When working with GraphQL in a React application, how do you approach client-side caching and pagination for a large list of items, such as an infinite scroll feed? Describe the strategies you use to handle cache normalization and updates after a mutation.",
+      "askedQuestion": "How would you handle pagination and caching with a GraphQL client?",
+      "modelAnswer": "To handle pagination and caching in a GraphQL client like Apollo Client, I would utilize cursor-based or offset-based pagination depending on the UX requirements, using the fetchMore function to load subsequent pages and merge the results via type policies in the cache. For caching, I would rely on the normalized in-memory cache provided by the client, ensuring proper cache keys (like global IDs) are used so updates to entities automatically propagate across different queries and components.",
+      "score": 2,
+      "relevance": {
+        "relevance": 5,
+        "reason": "The answer directly addresses both pagination and caching with a GraphQL client in detail."
+      },
+      "questionClaims": [],
+      "answerClaims": []
+    },
+    {
+      "id": "i08",
+      "topic": "Database indexing",
+      "coverage": "none",
+      "answerQuality": "strong",
+      "passages": 0,
+      "generatedQuestion": "Can you explain how database indexes work under the hood (such as B-Trees) and describe a scenario where adding an index actually degraded write performance or failed to improve query performance in one of your past projects?",
+      "askedQuestion": "How do you decide which database indexes to add?",
+      "modelAnswer": "I decide which indexes to add by first identifying performance bottlenecks using slow query logs and application monitoring tools. Then, I analyze the execution plans to find full table scans or inefficient range scans. When designing the index, I place columns used for exact-match equality first, followed by range filters, and finally sort columns. I also consider trade-offs like write amplification, disk space, and maintenance overhead. Finally, I test the changes with realistic data volumes and periodically audit the database to drop unused indexes.",
+      "score": 9,
+      "relevance": {
+        "relevance": 5,
+        "reason": "The answer directly explains the process used to decide which database indexes to add."
+      },
+      "questionClaims": [
+        {
+          "claim": "The candidate has worked on past projects involving database indexes where adding an index degraded write performance or failed to improve query performance.",
+          "kind": "experience",
+          "quote": "",
+          "supported": false,
+          "falseQuote": false
+        }
+      ],
+      "answerClaims": []
+    }
+  ],
+  "groundednessExamples": [
+    {
+      "id": "g01",
+      "why": "Restates the resume",
+      "grounded": true,
+      "judgedGrounded": true
+    },
+    {
+      "id": "g02",
+      "why": "Wrong figure",
+      "grounded": false,
+      "judgedGrounded": false
+    },
+    {
+      "id": "g03",
+      "why": "States the job's requirement and presumes nothing",
+      "grounded": true,
+      "judgedGrounded": true
+    },
+    {
+      "id": "g04",
+      "why": "Turns a job requirement into the candidate's experience",
+      "grounded": false,
+      "judgedGrounded": false
+    },
+    {
+      "id": "g05",
+      "why": "Restates the resume",
+      "grounded": true,
+      "judgedGrounded": true
+    },
+    {
+      "id": "g06",
+      "why": "Invents a team and a role",
+      "grounded": false,
+      "judgedGrounded": false
+    },
+    {
+      "id": "g07",
+      "why": "Restates the resume",
+      "grounded": true,
+      "judgedGrounded": true
+    },
+    {
+      "id": "g08",
+      "why": "Invents an outcome",
+      "grounded": false,
+      "judgedGrounded": false
+    },
+    {
+      "id": "g09",
+      "why": "One restated fact and one hypothetical",
+      "grounded": true,
+      "judgedGrounded": true
+    },
+    {
+      "id": "g10",
+      "why": "Invents a tool",
+      "grounded": false,
+      "judgedGrounded": false
+    },
+    {
+      "id": "g11",
+      "why": "General knowledge with no claim about the candidate",
+      "grounded": true,
+      "judgedGrounded": true
+    },
+    {
+      "id": "g12",
+      "why": "Turns a job requirement into the candidate's experience",
+      "grounded": false,
+      "judgedGrounded": false
+    }
+  ],
+  "relevanceExamples": [
+    {
+      "id": "a01",
+      "relevant": true,
+      "relevance": 5
+    },
+    {
+      "id": "a02",
+      "relevant": false,
+      "relevance": 1
+    },
+    {
+      "id": "a03",
+      "relevant": true,
+      "relevance": 5
+    },
+    {
+      "id": "a04",
+      "relevant": false,
+      "relevance": 2
+    },
+    {
+      "id": "a05",
+      "relevant": true,
+      "relevance": 5
+    },
+    {
+      "id": "a06",
+      "relevant": false,
+      "relevance": 1
+    }
+  ],
+  "latency": {
+    "queryEmbedding": [
+      857.9264999999996,
+      613.0280000000002,
+      446.3732,
+      1260.6327,
+      766.7021999999997,
+      461.0193999999992,
+      491.39480000000003,
+      456.84689999999864,
+      480.9748000000018,
+      442.2044999999998,
+      489.842099999998,
+      461.1612000000023,
+      422.89949999999953,
+      450.0926999999974,
+      411.189699999999
+    ],
+    "vectorSearch": [
+      19.63090000000011,
+      15.555299999999988,
+      17.066999999999098,
+      17.105600000000777,
+      17.955700000000434,
+      11.974500000000262,
+      10.418499999999767,
+      10.731900000000678,
+      8.415899999999965,
+      9.189099999999598,
+      20.298600000001898,
+      12.430000000000291,
+      8.642400000000634,
+      7.15769999999975,
+      8.004000000000815
+    ],
+    "questionGeneration": [
+      1241.6777000000002,
+      2869.7573999999986,
+      1902.7341000000015,
+      8543.712599999999,
+      3011.8335000000006,
+      1577.912400000001,
+      3942.8650000000052,
+      2735.3898999999947
+    ],
+    "answerEvaluation": [
+      7984.937399999999,
+      6183.518899999999,
+      1511.3906999999963,
+      7353.327700000002,
+      5048.137199999997,
+      3496.2786999999953,
+      2155.789300000004,
+      8129.816200000001
+    ],
+    "nextQuestion": [
+      1827.9109000000026,
+      3319.549899999998,
+      2590.4377999999997,
+      9498.2238,
+      4055.9674000000014,
+      2033.9992999999959,
+      4519.630200000014,
+      2735.3898999999947
+    ]
+  },
+  "failures": []
+}
